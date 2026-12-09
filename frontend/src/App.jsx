@@ -3,7 +3,9 @@ import { useState, useEffect } from 'react'
 import { apiRequest } from './api'
 
 import AuthPage from './AuthPage'
+import RoleSelection from './RoleSelection'
 import ApiStatus from './ApiStatus'
+
 import DonorDashboard from './DonorDashboard'
 import NGODashboard from './NGODashboard'
 import AdminDashboard from './AdminDashboard'
@@ -13,7 +15,10 @@ import './App.css'
 const SESSION_KEY = 'mealbridge_session'
 
 function App() {
+  const [showRoleSelection, setShowRoleSelection] = useState(false)
   const [showAuth, setShowAuth] = useState(false)
+
+  const [selectedRole, setSelectedRole] = useState(null)
   const [session, setSession] = useState(null)
 
   const [isRestoringSession, setIsRestoringSession] = useState(true)
@@ -44,13 +49,19 @@ function App() {
           return
         }
 
-        // Verify token with FastAPI
+        // Verify saved token with backend
         const userData = await apiRequest('/users/me', {
           token
         })
 
         if (!userData || !userData.role) {
           throw new Error('Invalid user session.')
+        }
+
+        if (
+          !['donor', 'ngo', 'admin'].includes(userData.role)
+        ) {
+          throw new Error('Unknown account role.')
         }
 
         if (!cancelled) {
@@ -83,11 +94,28 @@ function App() {
   }, [restoreAttempt])
 
   // =========================================
-  // OPEN AUTHENTICATION PAGE
+  // OPEN ROLE SELECTION PAGE
   // =========================================
 
-  function openAuth(event) {
+  function openRoleSelection(event) {
     event.preventDefault()
+
+    setSelectedRole(null)
+    setShowAuth(false)
+    setShowRoleSelection(true)
+  }
+
+  // =========================================
+  // SELECT USER ROLE
+  // =========================================
+
+  function handleRoleSelection(role) {
+    if (!['donor', 'ngo', 'admin'].includes(role)) {
+      return
+    }
+
+    setSelectedRole(role)
+    setShowRoleSelection(false)
     setShowAuth(true)
   }
 
@@ -96,7 +124,7 @@ function App() {
   // =========================================
 
   function handleAuthenticated(authData) {
-    // Save only the JWT token
+    // Persist only the JWT token
     localStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
@@ -105,8 +133,31 @@ function App() {
     )
 
     setSession(authData)
+
     setRestoreError('')
+    setSelectedRole(null)
+
     setShowAuth(false)
+    setShowRoleSelection(false)
+  }
+
+  // =========================================
+  // BACK TO ROLE SELECTION
+  // =========================================
+
+  function handleAuthBack() {
+    setShowAuth(false)
+    setShowRoleSelection(true)
+    setSelectedRole(null)
+  }
+
+  // =========================================
+  // BACK TO LANDING PAGE
+  // =========================================
+
+  function handleRoleSelectionBack() {
+    setShowRoleSelection(false)
+    setSelectedRole(null)
   }
 
   // =========================================
@@ -117,7 +168,11 @@ function App() {
     localStorage.removeItem(SESSION_KEY)
 
     setSession(null)
+
     setShowAuth(false)
+    setShowRoleSelection(false)
+
+    setSelectedRole(null)
     setRestoreError('')
     setIsRestoringSession(false)
   }
@@ -129,6 +184,7 @@ function App() {
   function retryRestore() {
     setRestoreError('')
     setIsRestoringSession(true)
+
     setRestoreAttempt(previous => previous + 1)
   }
 
@@ -183,19 +239,6 @@ function App() {
   }
 
   // =========================================
-  // LOGIN / REGISTRATION PAGE
-  // =========================================
-
-  if (showAuth && !session) {
-    return (
-      <AuthPage
-        onAuthenticated={handleAuthenticated}
-        onBack={() => setShowAuth(false)}
-      />
-    )
-  }
-
-  // =========================================
   // DONOR DASHBOARD
   // =========================================
 
@@ -230,6 +273,33 @@ function App() {
       <AdminDashboard
         session={session}
         onLogout={handleLogout}
+      />
+    )
+  }
+
+  // =========================================
+  // ROLE SELECTION PAGE
+  // =========================================
+
+  if (showRoleSelection && !session) {
+    return (
+      <RoleSelection
+        onSelectRole={handleRoleSelection}
+        onBack={handleRoleSelectionBack}
+      />
+    )
+  }
+
+  // =========================================
+  // AUTHENTICATION PAGE
+  // =========================================
+
+  if (showAuth && !session) {
+    return (
+      <AuthPage
+        selectedRole={selectedRole}
+        onAuthenticated={handleAuthenticated}
+        onBack={handleAuthBack}
       />
     )
   }
@@ -298,9 +368,9 @@ function App() {
         </div>
 
         <a
-          href="#auth"
+          href="#get-started"
           className="nav-button"
-          onClick={openAuth}
+          onClick={openRoleSelection}
         >
           Get Started
         </a>
@@ -331,9 +401,9 @@ function App() {
             <div className="hero-actions">
 
               <a
-                href="#auth"
+                href="#get-started"
                 className="primary-button"
-                onClick={openAuth}
+                onClick={openRoleSelection}
               >
                 Get Started <span>→</span>
               </a>
@@ -416,6 +486,7 @@ function App() {
           <div className="steps-grid">
 
             <article className="step-card">
+
               <div className="step-number">01</div>
               <div className="step-icon">🍱</div>
 
@@ -425,9 +496,11 @@ function App() {
                 Restaurants, hostels and other donors list their
                 available food with quantities and expiry times.
               </p>
+
             </article>
 
             <article className="step-card">
+
               <div className="step-number">02</div>
               <div className="step-icon">🤝</div>
 
@@ -437,9 +510,11 @@ function App() {
                 NGOs submit their food requirements, quantities
                 and collection deadlines.
               </p>
+
             </article>
 
             <article className="step-card">
+
               <div className="step-number">03</div>
               <div className="step-icon">🌱</div>
 
@@ -449,6 +524,7 @@ function App() {
                 An expiry-priority allocation algorithm matches
                 compatible donations with NGO requirements.
               </p>
+
             </article>
 
           </div>
@@ -486,9 +562,9 @@ function App() {
               </p>
 
               <a
-                href="#auth"
+                href="#get-started"
                 className="role-link"
-                onClick={openAuth}
+                onClick={openRoleSelection}
               >
                 Donate food <span>→</span>
               </a>
@@ -507,9 +583,9 @@ function App() {
               </p>
 
               <a
-                href="#auth"
+                href="#get-started"
                 className="role-link"
-                onClick={openAuth}
+                onClick={openRoleSelection}
               >
                 Find food <span>→</span>
               </a>
@@ -530,9 +606,9 @@ function App() {
           </p>
 
           <a
-            href="#auth"
+            href="#get-started"
             className="primary-button"
-            onClick={openAuth}
+            onClick={openRoleSelection}
           >
             Join MealBridge <span>→</span>
           </a>

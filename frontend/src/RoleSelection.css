@@ -1,0 +1,357 @@
+
+/* =========================================
+   ROLE SELECTION PAGE
+========================================= */
+
+.role-selection-page {
+  min-height: 100vh;
+  padding: 35px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4f7f4;
+  color: #183b2e;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.role-selection-page * {
+  box-sizing: border-box;
+}
+
+.role-selection-container {
+  width: 100%;
+  max-width: 1100px;
+  margin: auto;
+}
+
+/* =========================================
+   BACK BUTTON
+========================================= */
+
+.role-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  margin-bottom: 35px;
+  border: 1px solid #dce5df;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #28694e;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.role-back-button:hover {
+  background: #edf5ef;
+  border-color: #b9d7c3;
+}
+
+/* =========================================
+   HEADER
+========================================= */
+
+.role-selection-heading {
+  max-width: 680px;
+  margin: 0 auto 45px;
+  text-align: center;
+}
+
+.role-selection-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 38px;
+  color: #183b2e;
+  font-size: 23px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.role-logo-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: #25845d;
+  color: #ffffff;
+  border-radius: 11px;
+  font-weight: 800;
+}
+
+.role-eyebrow {
+  display: block;
+  margin-bottom: 12px;
+  color: #25845d;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.role-selection-heading h1 {
+  margin-bottom: 12px;
+  color: #173c2e;
+  font-size: clamp(30px, 5vw, 42px);
+  line-height: 1.2;
+}
+
+.role-selection-heading p {
+  max-width: 520px;
+  margin: auto;
+  color: #718078;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   ROLE CARDS GRID
+========================================= */
+
+.role-selection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+
+/* =========================================
+   INDIVIDUAL ROLE CARD
+========================================= */
+
+.role-selection-card {
+  min-width: 0;
+  min-height: 285px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: #ffffff;
+  border: 1px solid #e2eae3;
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(25, 65, 45, 0.04);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.role-selection-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 30px rgba(25, 65, 45, 0.09);
+  border-color: #b9d7c3;
+}
+
+/* =========================================
+   ROLE ICON
+========================================= */
+
+.role-selection-icon {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 22px;
+  background: #eaf5ed;
+  border-radius: 14px;
+  font-size: 27px;
+}
+
+/* =========================================
+   ROLE TITLE AND DESCRIPTION
+========================================= */
+
+.role-selection-card h2 {
+  margin-bottom: 11px;
+  color: #183b2e;
+  font-size: 21px;
+  line-height: 1.3;
+}
+
+.role-selection-card p {
+  margin-bottom: 25px;
+  color: #718078;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   ROLE BUTTON
+========================================= */
+
+.role-selection-button {
+  width: 100%;
+  margin-top: auto;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: none;
+  border-radius: 9px;
+  background: #25845d;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.role-selection-button span {
+  font-size: 18px;
+  transition: transform 0.2s;
+}
+
+.role-selection-button:hover {
+  background: #1d6d4c;
+}
+
+.role-selection-button:hover span {
+  transform: translateX(4px);
+}
+
+.role-selection-button:active {
+  transform: translateY(1px);
+}
+
+/* =========================================
+   DONOR CARD
+========================================= */
+
+.donor-selection-card .role-selection-icon {
+  background: #eaf5ed;
+}
+
+.donor-selection-card {
+  border-top: 4px solid #25845d;
+}
+
+/* =========================================
+   NGO CARD
+========================================= */
+
+.ngo-selection-card {
+  border-top: 4px solid #4789c7;
+}
+
+.ngo-selection-card .role-selection-icon {
+  background: #eaf2fc;
+}
+
+.ngo-selection-card .role-selection-button {
+  background: #367ab5;
+}
+
+.ngo-selection-card .role-selection-button:hover {
+  background: #28649a;
+}
+
+/* =========================================
+   ADMIN CARD
+========================================= */
+
+.admin-selection-card {
+  border-top: 4px solid #9870bd;
+}
+
+.admin-selection-card .role-selection-icon {
+  background: #f1eafb;
+}
+
+.admin-selection-card .role-selection-button {
+  background: #8055a8;
+}
+
+.admin-selection-card .role-selection-button:hover {
+  background: #69438d;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.role-selection-footer {
+  margin-top: 45px;
+  padding-top: 22px;
+  border-top: 1px solid #e1e9e2;
+  color: #87938b;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* =========================================
+   TABLET RESPONSIVENESS
+========================================= */
+
+@media (max-width: 850px) {
+  .role-selection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-selection-card {
+    grid-column: 1 / -1;
+  }
+
+  .role-selection-card {
+    min-height: 265px;
+  }
+}
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+========================================= */
+
+@media (max-width: 560px) {
+  .role-selection-page {
+    padding: 24px 18px;
+    align-items: flex-start;
+  }
+
+  .role-back-button {
+    margin-bottom: 27px;
+  }
+
+  .role-selection-heading {
+    margin-bottom: 30px;
+  }
+
+  .role-selection-logo {
+    margin-bottom: 28px;
+    font-size: 20px;
+  }
+
+  .role-selection-heading h1 {
+    font-size: 30px;
+  }
+
+  .role-selection-heading p {
+    font-size: 13px;
+  }
+
+  .role-selection-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .role-selection-card {
+    min-height: auto;
+    padding: 23px;
+  }
+
+  .admin-selection-card {
+    grid-column: auto;
+  }
+
+  .role-selection-icon {
+    width: 50px;
+    height: 50px;
+    margin-bottom: 17px;
+    font-size: 24px;
+  }
+
+  .role-selection-card h2 {
+    font-size: 19px;
+  }
+
+  .role-selection-footer {
+    margin-top: 30px;
+  }
+}
