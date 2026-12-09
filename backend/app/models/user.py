@@ -1,3 +1,4 @@
+
 from datetime import datetime
 
 from sqlalchemy import (
@@ -16,7 +17,7 @@ class User(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "role IN ('donor', 'ngo')",
+            "role IN ('donor', 'ngo', 'admin')",
             name="check_user_role"
         ),
     )

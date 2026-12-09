@@ -1,3 +1,4 @@
+
 from fastapi import Depends, HTTPException
 from fastapi.security import (
     HTTPBearer,
@@ -48,7 +49,7 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"}
         )
 
-    # Find user in database
+    # Fetch current user from database
     user = db.query(User).filter(
         User.id == user_id
     ).first()
@@ -62,7 +63,7 @@ def get_current_user(
     return user
 
 
-# Check whether the logged-in user has the required role
+# Generic role authorization
 def require_role(required_role: str):
 
     def role_checker(
@@ -77,3 +78,9 @@ def require_role(required_role: str):
         return current_user
 
     return role_checker
+
+
+# Role-specific authorization dependencies
+require_admin = require_role("admin")
+require_donor = require_role("donor")
+require_ngo = require_role("ngo")

@@ -1,10 +1,12 @@
+
 from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
 
-# Data accepted during registration
+# Data accepted during public registration
+# Admin registration is intentionally not allowed.
 class UserCreate(BaseModel):
     name: str = Field(min_length=2, max_length=100)
 
@@ -16,15 +18,18 @@ class UserCreate(BaseModel):
 
 
 # Data returned to the frontend
+# Supports all three account roles.
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     name: str
     email: EmailStr
-    role: Literal["donor", "ngo"]
+    role: Literal["donor", "ngo", "admin"]
     created_at: datetime
-    # Login request
+
+
+# Login request
 class UserLogin(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)

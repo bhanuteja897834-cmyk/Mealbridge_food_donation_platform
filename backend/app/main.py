@@ -1,14 +1,18 @@
+
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.db.database import engine
 
+# Import API routers
 from app.api.users import router as users_router
 from app.api.donations import router as donations_router
 from app.api.food_requests import router as food_requests_router
 from app.api.allocations import router as allocations_router
-from fastapi.middleware.cors import CORSMiddleware
+from app.api.admin import router as admin_router
+
 
 app = FastAPI(
     title="MealBridge",
@@ -17,12 +21,20 @@ app = FastAPI(
 )
 
 
-# Register API routers
+# =========================================
+# REGISTER API ROUTERS
+# =========================================
+
 app.include_router(users_router)
 app.include_router(donations_router)
 app.include_router(food_requests_router)
 app.include_router(allocations_router)
+app.include_router(admin_router)
 
+
+# =========================================
+# ROOT ENDPOINT
+# =========================================
 
 @app.get("/")
 def home():
@@ -31,12 +43,20 @@ def home():
     }
 
 
+# =========================================
+# HEALTH CHECK
+# =========================================
+
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy"
     }
 
+
+# =========================================
+# DATABASE HEALTH CHECK
+# =========================================
 
 @app.get("/db-health")
 def database_health():
@@ -54,6 +74,12 @@ def database_health():
             status_code=503,
             detail="Database connection failed"
         )
+
+
+# =========================================
+# CORS CONFIGURATION
+# =========================================
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -62,5 +88,5 @@ app.add_middleware(
     ],
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*"]
 )
