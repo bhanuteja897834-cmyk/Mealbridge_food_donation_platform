@@ -1,102 +1,85 @@
-# MealBridge – Food Donation and Allocation Platform
+# MealBridge
 
-MealBridge is a full-stack application I built to connect food donors with NGOs that need food. Donors can list surplus food, NGOs can submit food requirements, and the platform helps match compatible donations with those requests.
+**Live demonstration:** [Open MealBridge](https://mealbridge-food-donation-platform.vercel.app)  
+**API documentation:** [FastAPI Swagger UI](https://mealbridge-api-ogon.onrender.com/docs)
 
-I wanted this project to be more than a basic CRUD application, so I included a greedy allocation algorithm that considers food expiry times and NGO request deadlines. I also implemented an FCFS allocator as a baseline for comparing the two approaches.
+MealBridge is a full-stack food donation platform I built to help food donors share surplus food with NGOs. Donors can publish available food, NGOs can submit requests, and the application matches compatible donations with those requests.
 
-## What the application does
+I wanted the project to include more than basic create, read, update, and delete operations, so I implemented a constraint-aware greedy allocation algorithm and an FCFS baseline to compare allocation strategies.
+
+## Features
 
 ### Donor
-- Create an account and sign in as a donor.
-- Add donations with food name, quantity, unit, expiry time, and pickup location.
-- View donation records and available quantities.
-- Update or remove eligible donations.
+- Register and sign in with a donor account.
+- Create food donations with quantity, unit, expiry time, and pickup details.
+- View, update, and manage donation records.
 
 ### NGO
-- Create an account and sign in as an NGO.
-- Submit food requests with a quantity, unit, required-by time, and pickup location.
+- Register and sign in with an NGO account.
+- Submit food requests with quantity, unit, required-by time, and pickup details.
 - Browse available donations.
-- Run the allocation process for the NGO's active requests.
-- View allocation history and request fulfilment status.
+- Run the allocation process for active requests.
+- Review allocation history and request fulfilment status.
 
 ### Administrator
 - View platform statistics for users, donations, requests, and allocations.
-- Monitor registered users, donations, and NGO requests.
-- Search and filter records in the management tables.
-- Review allocation records and allocated quantities grouped by unit.
+- Review and search platform records.
+- Filter management tables and inspect allocation activity.
 
-## Screenshots
+### Demo mode
+- Explore the Donor, NGO, and Admin workflows without creating a regular account.
+- Demo actions use a separate workspace from normal user data.
+- The demo Admin can reset demo data without changing regular accounts or records.
+- Regular registration and login are available separately from demo mode.
 
-These screenshots show the main pages and workflows in the application.
+## Allocation approach
 
-### Landing page
-![MealBridge landing page](screenshots/01-landing-page.png)
+The main allocation process uses a deterministic greedy algorithm. It prioritises food that is closer to expiry while considering the deadlines of NGO requests.
 
-### How it works
-![How MealBridge works](screenshots/02-how-it-works.png)
+The process is:
 
-### Role selection
-![Role selection](screenshots/03-role-selection.png)
+1. The backend selects eligible donations with available quantity that have not expired.
+2. It selects the logged-in NGO's active requests that still have a remaining quantity and have not passed their required-by time.
+3. Donations are sorted by earliest expiry time.
+4. Requests are sorted by earliest required-by time.
+5. A donation is matched with a request only when the food name and unit match. The comparison ignores letter case and surrounding whitespace.
+6. For each compatible pair, the algorithm allocates the smaller of the donation's available quantity and the request's remaining quantity.
+7. The backend saves the allocation records and updates the remaining quantities in a database transaction.
 
-### Donor dashboard
-![Donor dashboard](screenshots/04-donor-dashboard.png)
-
-![Donor donation records](screenshots/05-donor-donations.png)
-
-### NGO dashboard and allocation
-![NGO dashboard](screenshots/06-ngo-dashboard.png)
-
-![Food allocation](screenshots/07-ngo-allocation.png)
-
-![NGO allocation history](screenshots/08-ngo-allocation-history.png)
-
-### Admin dashboard
-![Admin dashboard overview](screenshots/09-admin-overview.png)
-
-![Admin allocation monitoring](screenshots/10-admin-allocation-monitoring.png)
-
-## Allocation algorithm
-
-The main allocation algorithm is a deterministic greedy approach. It works with the eligible donations and the active requests of the NGO running the allocation.
-
-1. The backend selects donations that are available, have a positive available quantity, and have not expired.
-2. It selects the logged-in NGO's active requests that have a positive remaining quantity and have not passed their required-by time.
-3. Donations are sorted by earliest expiry time first.
-4. Requests are sorted by earliest required-by time first.
-5. The algorithm checks each donation against the requests and matches only when the food name and unit are the same. The comparison ignores case and surrounding whitespace.
-6. For a compatible pair, it allocates the smaller of the donation's available quantity and the request's remaining quantity.
-7. The backend stores the allocation records and updates the remaining quantities in a database transaction.
-
-For example, if a donation has 50 kg of rice and a request needs 30 kg, the algorithm allocates 30 kg and leaves 20 kg available in that donation.
+For example, if a donation has 50 kg of rice and an NGO requests 30 kg, the allocator assigns 30 kg and leaves 20 kg available.
 
 ### Time complexity
 
-Let `D` be the number of eligible donations and `R` the number of active requests.
+Let:
+- `D` be the number of eligible donations.
+- `R` be the number of active requests.
+
+The main operations are:
 
 - Sorting donations: `O(D log D)`
 - Sorting requests: `O(R log R)`
 - Checking donation-request pairs: `O(D × R)`
 
-The overall time complexity is:
+Overall time complexity:
 
 `O(D log D + R log R + D × R)`
 
-### FCFS comparison and benchmarking
+### FCFS baseline and benchmark
 
-I also implemented a First-Come, First-Served (FCFS) allocator as a baseline:
+I also implemented a First-Come, First-Served (FCFS) allocator as a baseline.
 
 | Greedy allocator | FCFS allocator |
 |---|---|
 | Processes donations by earliest expiry | Processes donations by creation time |
 | Processes requests by earliest required-by time | Processes requests by creation time |
 
-The benchmark script compares both allocators using generated datasets of 100, 250, and 500 donations and requests. It warms up each algorithm, measures execution time over seven runs, and reports average execution time, total allocated quantity, remaining food quantity, and food remaining that expires within the next 24 hours.
+The benchmark script compares both approaches using generated datasets of 100, 250, and 500 donations and requests. It warms up each algorithm, measures execution time over seven runs, and reports average execution time, allocated quantity, remaining food quantity, and food remaining that expires within the next 24 hours.
 
-The FCFS allocator is used for comparison and benchmarking; the NGO allocation API currently calls the greedy allocator.
+The FCFS allocator is used for comparison and benchmarking. The NGO allocation API uses the greedy allocator.
 
 ## Technology stack
 
-| Part | Technologies |
+| Layer | Technologies |
 |---|---|
 | Frontend | React 19, JavaScript, Vite |
 | Styling | CSS |
@@ -104,11 +87,14 @@ The FCFS allocator is used for comparison and benchmarking; the NGO allocation A
 | Validation | Pydantic |
 | Database | PostgreSQL |
 | ORM and driver | SQLAlchemy, Psycopg 3 |
-| Authentication | JWT with PyJWT |
+| Authentication | JWT |
 | Password hashing | Argon2 with pwdlib |
 | Tests | Python `unittest` |
+| Frontend hosting | Vercel |
+| Backend hosting | Render |
+| Database hosting | Neon |
 
-## Project structure
+## Application structure
 
 ```text
 Mealbridge_food_donation_platform/
@@ -128,20 +114,17 @@ Mealbridge_food_donation_platform/
 │   │   ├── models/
 │   │   └── schemas/
 │   ├── benchmarks/
-│   │   └── benchmark_allocators.py
 │   ├── tests/
-│   │   ├── test_greedy_allocator.py
-│   │   └── test_allocator_comparison.py
 │   ├── create_admin.py
+│   ├── seed_demo.py
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
 │   └── package.json
-├── screenshots/
 └── README.md
 ```
 
-## Run the project locally
+## Run locally
 
 ### Prerequisites
 
@@ -159,7 +142,7 @@ cd Mealbridge_food_donation_platform
 
 ### 2. Create the PostgreSQL database
 
-Create a database named `mealbridge` in PostgreSQL:
+Create a database named `mealbridge`:
 
 ```sql
 CREATE DATABASE mealbridge;
@@ -167,7 +150,7 @@ CREATE DATABASE mealbridge;
 
 ### 3. Configure the backend
 
-Create a file named `.env` inside the `backend` directory:
+Create a `.env` file inside the `backend` directory:
 
 ```env
 DB_USER=postgres
@@ -179,13 +162,16 @@ DB_NAME=mealbridge
 JWT_SECRET_KEY=replace_with_a_long_random_secret
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# Optional: enable passwordless demo role selection locally
+DEMO_LOGIN_ENABLED=true
 ```
 
-Use your own PostgreSQL credentials and a strong, private JWT secret. Do not commit this file or share its values.
+Use your own PostgreSQL credentials and a strong, private JWT secret. Do not commit the `.env` file or share its values.
 
-### 4. Install backend dependencies and create tables
+### 4. Install backend dependencies and create the tables
 
-From the repository root, run these commands in PowerShell:
+From the repository root, run:
 
 ```powershell
 cd backend
@@ -195,19 +181,23 @@ pip install -r requirements.txt
 python -m app.db.create_tables
 ```
 
-### 5. Create an administrator account
+To create the demo accounts and sample donations and requests, enable `DEMO_LOGIN_ENABLED=true` in `backend/.env`, then run:
 
-Run this from the `backend` directory:
+```powershell
+python seed_demo.py
+```
+
+To create a regular administrator account, run:
 
 ```powershell
 python create_admin.py
 ```
 
-Follow the prompts to create the administrator account. Donor and NGO accounts can be registered through the application.
+Donor and NGO accounts can also be registered through the application.
 
-### 6. Start the backend
+### 5. Start the backend
 
-Still in the `backend` directory:
+From the `backend` directory:
 
 ```powershell
 uvicorn app.main:app --reload
@@ -215,13 +205,13 @@ uvicorn app.main:app --reload
 
 The backend runs at `http://127.0.0.1:8000`.
 
-- Swagger API documentation: `http://127.0.0.1:8000/docs`
+- API documentation: `http://127.0.0.1:8000/docs`
 - Health check: `http://127.0.0.1:8000/health`
 - Database health check: `http://127.0.0.1:8000/db-health`
 
-### 7. Configure and start the frontend
+### 6. Configure and start the frontend
 
-Open a second terminal and run:
+Open a second terminal from the repository root:
 
 ```powershell
 cd frontend
@@ -233,7 +223,7 @@ Create a `.env` file inside the `frontend` directory:
 VITE_API_URL=http://127.0.0.1:8000
 ```
 
-Then install dependencies and start the development server:
+Install dependencies and start the development server:
 
 ```bash
 npm install
@@ -242,16 +232,27 @@ npm run dev
 
 Open `http://localhost:5173` in your browser. Keep both the backend and frontend terminals running while using the application.
 
+## Deployment
+
+The production application is deployed with the following setup:
+
+- **Frontend:** Vercel. The project uses the `frontend` directory as its root and reads the backend URL from `VITE_API_URL`.
+- **Backend:** Render. The service runs the FastAPI application from the `backend` directory.
+- **Database:** Neon PostgreSQL. The backend connects using `DATABASE_URL`.
+
+The backend also uses `FRONTEND_URL` to allow requests from the deployed frontend through CORS. Production secrets and connection strings are configured as environment variables in the hosting services and are not stored in this repository.
+
 ## Main API routes
 
 | Module | Route | Purpose |
 |---|---|---|
 | Users | `POST /users/register` | Register a donor or NGO account |
 | Users | `POST /users/login` | Sign in and receive a JWT |
+| Users | `POST /users/demo` | Start a demo session for a selected role |
 | Users | `GET /users/me` | Get the logged-in user's profile |
 | Donations | `/donations/` | Create and browse donations |
 | Donations | `/donations/{donation_id}` | Retrieve, update, or remove a donation |
-| Food requests | `/food-requests/` | Create and browse active requests |
+| Food requests | `/food-requests/` | Create and browse food requests |
 | Allocations | `POST /allocations/run` | Run the greedy allocator for the logged-in NGO |
 | Allocations | `GET /allocations/history` | View the logged-in NGO's allocation history |
 | Admin | `GET /admin/dashboard` | Get platform statistics |
@@ -259,8 +260,9 @@ Open `http://localhost:5173` in your browser. Keep both the backend and frontend
 | Admin | `GET /admin/donations` | View donation records |
 | Admin | `GET /admin/requests` | View food requests |
 | Admin | `GET /admin/allocations` | View allocation records |
+| Demo Admin | `POST /admin/demo/reset` | Reset the isolated demo workspace |
 
-Protected endpoints use a JWT bearer token. Admin routes require an administrator account. The Swagger page at `/docs` lists the request and response schemas.
+Protected endpoints require a JWT bearer token. Admin routes require an administrator account. The Swagger page linked above lists the available request and response schemas.
 
 ## Tests and benchmarks
 
@@ -283,11 +285,7 @@ npm run lint
 npm run build
 ```
 
-## Notes
+## Author
 
-The donor, NGO, and admin workflows have been implemented and tested locally. The current setup is intended for local development; production deployment and production-environment testing are separate tasks.
-
-## Developer
-
-**Bhanu Teja Chilukuri**
+**Bhanu Teja Chilukuri**  
 [GitHub](https://github.com/bhanuteja897834-cmyk)
