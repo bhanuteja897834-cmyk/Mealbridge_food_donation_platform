@@ -1,38 +1,38 @@
-# MealBridge
+# MealBridge 🍱
 
-**Live demonstration:** [Open MealBridge](https://mealbridge-food-donation-platform.vercel.app)  
-**API documentation:** [FastAPI Swagger UI](https://mealbridge-api-ogon.onrender.com/docs)
+**🚀 Live demonstration:** [Open MealBridge](https://mealbridge-food-donation-platform.vercel.app)  
+**📘 API documentation:** [FastAPI Swagger UI](https://mealbridge-api-ogon.onrender.com/docs)
 
 MealBridge is a full-stack food donation platform I built to help food donors share surplus food with NGOs. Donors can publish available food, NGOs can submit requests, and the application matches compatible donations with those requests.
 
 I wanted the project to include more than basic create, read, update, and delete operations, so I implemented a constraint-aware greedy allocation algorithm and an FCFS baseline to compare allocation strategies.
 
-## Features
+## ✨ Features
 
-### Donor
+### 🥫 Donor
 - Register and sign in with a donor account.
 - Create food donations with quantity, unit, expiry time, and pickup details.
 - View, update, and manage donation records.
 
-### NGO
+### 🤝 NGO
 - Register and sign in with an NGO account.
 - Submit food requests with quantity, unit, required-by time, and pickup details.
 - Browse available donations.
 - Run the allocation process for active requests.
 - Review allocation history and request fulfilment status.
 
-### Administrator
+### 🛡️ Administrator
 - View platform statistics for users, donations, requests, and allocations.
 - Review and search platform records.
 - Filter management tables and inspect allocation activity.
 
-### Demo mode
+### 🎮 Demo mode
 - Explore the Donor, NGO, and Admin workflows without creating a regular account.
 - Demo actions use a separate workspace from normal user data.
 - The demo Admin can reset demo data without changing regular accounts or records.
 - Regular registration and login are available separately from demo mode.
 
-## Allocation approach
+## 🧠 Allocation approach
 
 The main allocation process uses a deterministic greedy algorithm. It prioritises food that is closer to expiry while considering the deadlines of NGO requests.
 
@@ -48,7 +48,7 @@ The process is:
 
 For example, if a donation has 50 kg of rice and an NGO requests 30 kg, the allocator assigns 30 kg and leaves 20 kg available.
 
-### Time complexity
+### ⏱️ Time complexity
 
 Let:
 - `D` be the number of eligible donations.
@@ -64,7 +64,7 @@ Overall time complexity:
 
 `O(D log D + R log R + D × R)`
 
-### FCFS baseline and benchmark
+### 📊 FCFS baseline and benchmark
 
 I also implemented a First-Come, First-Served (FCFS) allocator as a baseline.
 
@@ -77,7 +77,7 @@ The benchmark script compares both approaches using generated datasets of 100, 2
 
 The FCFS allocator is used for comparison and benchmarking. The NGO allocation API uses the greedy allocator.
 
-## Technology stack
+## 🧰 Technology stack
 
 | Layer | Technologies |
 |---|---|
@@ -94,7 +94,7 @@ The FCFS allocator is used for comparison and benchmarking. The NGO allocation A
 | Backend hosting | Render |
 | Database hosting | Neon |
 
-## Application structure
+## 📂 Application structure
 
 ```text
 Mealbridge_food_donation_platform/
@@ -124,9 +124,9 @@ Mealbridge_food_donation_platform/
 └── README.md
 ```
 
-## Run locally
+## 💻 Run locally
 
-### Prerequisites
+### 📋 Prerequisites
 
 - Python
 - Node.js and npm
@@ -232,7 +232,7 @@ npm run dev
 
 Open `http://localhost:5173` in your browser. Keep both the backend and frontend terminals running while using the application.
 
-## Deployment
+## ☁️ Deployment
 
 The production application is deployed with the following setup:
 
@@ -242,7 +242,7 @@ The production application is deployed with the following setup:
 
 The backend also uses `FRONTEND_URL` to allow requests from the deployed frontend through CORS. Production secrets and connection strings are configured as environment variables in the hosting services and are not stored in this repository.
 
-## Main API routes
+## 🔌 Main API routes
 
 | Module | Route | Purpose |
 |---|---|---|
@@ -264,7 +264,7 @@ The backend also uses `FRONTEND_URL` to allow requests from the deployed fronten
 
 Protected endpoints require a JWT bearer token. Admin routes require an administrator account. The Swagger page linked above lists the available request and response schemas.
 
-## Tests and benchmarks
+## 🧪 Tests and benchmarks
 
 Run the backend unit tests from the `backend` directory with its virtual environment activated:
 
@@ -285,7 +285,7 @@ npm run lint
 npm run build
 ```
 
-## Author
+## 👨‍💻 Author
 
 **Bhanu Teja Chilukuri**  
 [GitHub](https://github.com/bhanuteja897834-cmyk)
