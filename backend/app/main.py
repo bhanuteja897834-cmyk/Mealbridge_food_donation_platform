@@ -1,4 +1,6 @@
 
+import os
+
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -80,12 +82,32 @@ def database_health():
 # CORS CONFIGURATION
 # =========================================
 
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+]
+
+# Production frontend URL, configured later on Render.
+frontend_url = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
+
+if frontend_url:
+    allowed_origins.append(frontend_url)
+
+# Optional additional origins, comma-separated.
+extra_origins = os.getenv("CORS_ORIGINS", "")
+
+for origin in extra_origins.split(","):
+    origin = origin.strip().rstrip("/")
+
+    if origin:
+        allowed_origins.append(origin)
+
+# Remove duplicates.
+allowed_origins = list(dict.fromkeys(allowed_origins))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
