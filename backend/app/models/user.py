@@ -1,10 +1,11 @@
-
 from datetime import datetime
 
 from sqlalchemy import (
     String,
     DateTime,
     CheckConstraint,
+    Boolean,
+    text,
     func
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -45,6 +46,14 @@ class User(Base):
 
     role: Mapped[str] = mapped_column(
         String(10),
+        nullable=False
+    )
+
+    # Identifies accounts created specifically for demo mode
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
         nullable=False
     )
 

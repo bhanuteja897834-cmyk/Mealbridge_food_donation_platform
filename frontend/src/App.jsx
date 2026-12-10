@@ -1,9 +1,9 @@
-
 import { useState, useEffect } from 'react'
 import { apiRequest } from './api'
 
 import AuthPage from './AuthPage'
 import RoleSelection from './RoleSelection'
+import DemoRoleSelection from './DemoRoleSelection'
 import ApiStatus from './ApiStatus'
 
 import DonorDashboard from './DonorDashboard'
@@ -16,7 +16,11 @@ const SESSION_KEY = 'mealbridge_session'
 
 function App() {
   const [showRoleSelection, setShowRoleSelection] = useState(false)
+  const [showDemoSelection, setShowDemoSelection] = useState(false)
   const [showAuth, setShowAuth] = useState(false)
+
+  const [demoLoadingRole, setDemoLoadingRole] = useState(null)
+  const [demoError, setDemoError] = useState('')
 
   const [selectedRole, setSelectedRole] = useState(null)
   const [session, setSession] = useState(null)
@@ -102,7 +106,23 @@ function App() {
 
     setSelectedRole(null)
     setShowAuth(false)
+    setShowDemoSelection(false)
+    setDemoError('')
     setShowRoleSelection(true)
+  }
+
+  // =========================================
+  // OPEN INTERACTIVE DEMO ROLE SELECTION
+  // =========================================
+
+  function openDemoSelection(event) {
+    event.preventDefault()
+
+    setSelectedRole(null)
+    setShowRoleSelection(false)
+    setShowAuth(false)
+    setDemoError('')
+    setShowDemoSelection(true)
   }
 
   // =========================================
@@ -116,6 +136,7 @@ function App() {
 
     setSelectedRole(role)
     setShowRoleSelection(false)
+    setShowDemoSelection(false)
     setShowAuth(true)
   }
 
@@ -139,6 +160,73 @@ function App() {
 
     setShowAuth(false)
     setShowRoleSelection(false)
+    setShowDemoSelection(false)
+    setDemoError('')
+  }
+
+  // =========================================
+  // PASSWORDLESS INTERACTIVE DEMO LOGIN
+  // =========================================
+
+  async function handleDemoRoleSelection(role) {
+    if (!['donor', 'ngo', 'admin'].includes(role)) {
+      return
+    }
+
+    setDemoLoadingRole(role)
+    setDemoError('')
+
+    try {
+      // Request a real JWT for the dedicated demo account.
+      const loginResponse = await apiRequest('/users/demo', {
+        method: 'POST',
+        body: { role }
+      })
+
+      const token = loginResponse?.access_token
+
+      if (!token) {
+        throw new Error(
+          'The demo authentication token was not received.'
+        )
+      }
+
+      // Verify the token and fetch the actual demo profile.
+      const user = await apiRequest('/users/me', {
+        token
+      })
+
+      if (
+        user?.role !== role ||
+        user?.is_demo !== true
+      ) {
+        throw new Error(
+          'The server returned an unexpected demo account.'
+        )
+      }
+
+      handleAuthenticated({
+        token,
+        user
+      })
+
+    } catch (err) {
+      setDemoError(
+        err.message ||
+        'Unable to open the demo account. Please try again.'
+      )
+    } finally {
+      setDemoLoadingRole(null)
+    }
+  }
+
+  // =========================================
+  // BACK FROM DEMO ROLE SELECTION
+  // =========================================
+
+  function handleDemoBack() {
+    setShowDemoSelection(false)
+    setDemoError('')
   }
 
   // =========================================
@@ -148,6 +236,7 @@ function App() {
   function handleAuthBack() {
     setShowAuth(false)
     setShowRoleSelection(true)
+    setShowDemoSelection(false)
     setSelectedRole(null)
   }
 
@@ -171,7 +260,10 @@ function App() {
 
     setShowAuth(false)
     setShowRoleSelection(false)
+    setShowDemoSelection(false)
 
+    setDemoLoadingRole(null)
+    setDemoError('')
     setSelectedRole(null)
     setRestoreError('')
     setIsRestoringSession(false)
@@ -210,7 +302,10 @@ function App() {
   if (restoreError) {
     return (
       <div className="auth-page">
-        <div className="auth-card" style={{ maxWidth: '460px' }}>
+        <div
+          className="auth-card"
+          style={{ maxWidth: '460px' }}
+        >
 
           <h2>Unable to restore your session</h2>
 
@@ -291,6 +386,21 @@ function App() {
   }
 
   // =========================================
+  // INTERACTIVE DEMO ROLE SELECTION PAGE
+  // =========================================
+
+  if (showDemoSelection && !session) {
+    return (
+      <DemoRoleSelection
+        onSelectDemoRole={handleDemoRoleSelection}
+        onBack={handleDemoBack}
+        loadingRole={demoLoadingRole}
+        error={demoError}
+      />
+    )
+  }
+
+  // =========================================
   // AUTHENTICATION PAGE
   // =========================================
 
@@ -311,7 +421,10 @@ function App() {
   if (session) {
     return (
       <div className="auth-page">
-        <div className="auth-card" style={{ maxWidth: '460px' }}>
+        <div
+          className="auth-card"
+          style={{ maxWidth: '460px' }}
+        >
 
           <h2>Unable to identify your account role.</h2>
 
@@ -355,6 +468,15 @@ function App() {
 
           <a href="#roles">
             For everyone
+          </a>
+
+          <a
+            href="#demo"
+            className="nav-demo-link"
+            onClick={openDemoSelection}
+          >
+            <span className="nav-demo-dot" aria-hidden="true"></span>
+            Explore Demo
           </a>
 
           <a
@@ -406,6 +528,20 @@ function App() {
                 onClick={openRoleSelection}
               >
                 Get Started <span>→</span>
+              </a>
+
+              <a
+                href="#demo"
+                className="demo-cta-button"
+                onClick={openDemoSelection}
+                aria-label="Try the interactive MealBridge demo. No signup required."
+              >
+                <span className="demo-cta-icon" aria-hidden="true">▶</span>
+                <span className="demo-cta-copy">
+                  <strong>Try Interactive Demo</strong>
+                  <small>No signup required · Explore all three roles</small>
+                </span>
+                <span className="demo-cta-arrow" aria-hidden="true">→</span>
               </a>
 
               <a
@@ -465,7 +601,10 @@ function App() {
         </section>
 
         {/* How It Works Section */}
-        <section className="how-section" id="how-it-works">
+        <section
+          className="how-section"
+          id="how-it-works"
+        >
 
           <div className="section-heading">
 
@@ -532,7 +671,10 @@ function App() {
         </section>
 
         {/* User Roles Section */}
-        <section className="roles-section" id="roles">
+        <section
+          className="roles-section"
+          id="roles"
+        >
 
           <div className="section-heading">
 
@@ -611,6 +753,14 @@ function App() {
             onClick={openRoleSelection}
           >
             Join MealBridge <span>→</span>
+          </a>
+
+          <a
+            href="#demo"
+            className="closing-demo-link"
+            onClick={openDemoSelection}
+          >
+            Or explore the interactive demo — no signup required →
           </a>
 
         </section>

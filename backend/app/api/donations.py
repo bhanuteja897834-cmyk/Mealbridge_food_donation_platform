@@ -24,14 +24,24 @@ router = APIRouter(
 )
 
 
-# 1. Create a donation
+# =========================================
+# 1. CREATE A DONATION
+# =========================================
+
 @router.post("/", response_model=DonationResponse, status_code=201)
 def create_donation(
     donation_data: DonationCreate,
     current_user: User = Depends(require_role("donor")),
     db: Session = Depends(get_db)
 ):
-    # Identify donor from authenticated user
+    if donation_data.expiry_time <= datetime.now(timezone.utc):
+        raise HTTPException(
+            status_code=422,
+            detail="Expiry time must be in the future"
+        )
+
+    # Associate donation with the authenticated donor.
+    # Demo donations automatically belong to demo users.
     new_donation = Donation(
         donor_id=current_user.id,
         food_name=donation_data.food_name,
@@ -44,12 +54,6 @@ def create_donation(
         status="available"
     )
 
-    if donation_data.expiry_time <= datetime.now(timezone.utc):
-        raise HTTPException(
-            status_code=422,
-            detail="Expiry time must be in the future"
-        )
-
     try:
         db.add(new_donation)
         db.commit()
@@ -59,39 +63,85 @@ def create_donation(
 
     except SQLAlchemyError:
         db.rollback()
+
         raise HTTPException(
             status_code=500,
             detail="Could not create donation"
         )
 
 
-# 2. Get all available donations
+# =========================================
+# 2. GET AVAILABLE DONATIONS
+# =========================================
+
 @router.get("/", response_model=list[DonationResponse])
 def get_donations(
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    # Only donors and NGOs can use this endpoint.
+    if current_user.role not in ["donor", "ngo"]:
+        raise HTTPException(
+            status_code=403,
+            detail="You do not have permission to view donations"
+        )
+
     current_time = datetime.now(timezone.utc)
 
-    donations = db.query(Donation).filter(
+    # Separate normal donations and demo donations.
+    query = db.query(Donation).join(
+        User,
+        Donation.donor_id == User.id
+    ).filter(
+        User.is_demo == current_user.is_demo,
         Donation.status == "available",
         Donation.available_quantity > 0,
         Donation.expiry_time > current_time
-    ).order_by(
+    )
+
+    # Donors see only their own donations.
+    # NGOs see donations belonging to their environment.
+    if current_user.role == "donor":
+        query = query.filter(
+            Donation.donor_id == current_user.id
+        )
+
+    return query.order_by(
         Donation.expiry_time.asc()
     ).all()
 
-    return donations
 
+# =========================================
+# 3. GET A PARTICULAR DONATION
+# =========================================
 
-# 3. Get a particular donation
 @router.get("/{donation_id}", response_model=DonationResponse)
 def get_donation(
     donation_id: int,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    donation = db.query(Donation).filter(
-        Donation.id == donation_id
-    ).first()
+    if current_user.role not in ["donor", "ngo"]:
+        raise HTTPException(
+            status_code=403,
+            detail="You do not have permission to view donations"
+        )
+
+    query = db.query(Donation).join(
+        User,
+        Donation.donor_id == User.id
+    ).filter(
+        Donation.id == donation_id,
+        User.is_demo == current_user.is_demo
+    )
+
+    # Donors can view only their own donations.
+    if current_user.role == "donor":
+        query = query.filter(
+            Donation.donor_id == current_user.id
+        )
+
+    donation = query.first()
 
     if not donation:
         raise HTTPException(
@@ -102,7 +152,10 @@ def get_donation(
     return donation
 
 
-# 4. Update a donation
+# =========================================
+# 4. UPDATE A DONATION
+# =========================================
+
 @router.patch("/{donation_id}", response_model=DonationResponse)
 def update_donation(
     donation_id: int,
@@ -110,8 +163,13 @@ def update_donation(
     current_user: User = Depends(require_role("donor")),
     db: Session = Depends(get_db)
 ):
-    donation = db.query(Donation).filter(
-        Donation.id == donation_id
+    # Find donation only within the current user's environment.
+    donation = db.query(Donation).join(
+        User,
+        Donation.donor_id == User.id
+    ).filter(
+        Donation.id == donation_id,
+        User.is_demo == current_user.is_demo
     ).first()
 
     if not donation:
@@ -120,6 +178,7 @@ def update_donation(
             detail="Donation not found"
         )
 
+    # Donors can update only their own donations.
     if donation.donor_id != current_user.id:
         raise HTTPException(
             status_code=403,
@@ -171,21 +230,30 @@ def update_donation(
 
     except SQLAlchemyError:
         db.rollback()
+
         raise HTTPException(
             status_code=500,
             detail="Could not update donation"
         )
 
 
-# 5. Remove a donation (soft delete)
+# =========================================
+# 5. REMOVE A DONATION (SOFT DELETE)
+# =========================================
+
 @router.delete("/{donation_id}")
 def delete_donation(
     donation_id: int,
     current_user: User = Depends(require_role("donor")),
     db: Session = Depends(get_db)
 ):
-    donation = db.query(Donation).filter(
-        Donation.id == donation_id
+    # Find donation only within the current user's environment.
+    donation = db.query(Donation).join(
+        User,
+        Donation.donor_id == User.id
+    ).filter(
+        Donation.id == donation_id,
+        User.is_demo == current_user.is_demo
     ).first()
 
     if not donation:
@@ -194,6 +262,7 @@ def delete_donation(
             detail="Donation not found"
         )
 
+    # Donors can remove only their own donations.
     if donation.donor_id != current_user.id:
         raise HTTPException(
             status_code=403,
@@ -217,6 +286,7 @@ def delete_donation(
 
     except SQLAlchemyError:
         db.rollback()
+
         raise HTTPException(
             status_code=500,
             detail="Could not remove donation"

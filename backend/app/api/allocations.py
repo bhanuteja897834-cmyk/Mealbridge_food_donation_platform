@@ -1,4 +1,3 @@
-
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -13,6 +12,7 @@ from app.models.food_request import FoodRequest
 from app.models.allocation import Allocation
 
 from app.core.dependencies import require_role
+
 from app.algorithms.greedy_allocator import greedy_allocate
 
 from app.schemas.allocation import (
@@ -27,9 +27,9 @@ router = APIRouter(
 )
 
 
-# -------------------------------------------------
-# RUN GREEDY ALLOCATION
-# -------------------------------------------------
+# =========================================
+# 1. RUN GREEDY FOOD ALLOCATION
+# =========================================
 
 @router.post("/run", response_model=AllocationRunResponse)
 def run_allocation(
@@ -39,16 +39,25 @@ def run_allocation(
     current_time = datetime.now(timezone.utc)
 
     try:
-        # 1. Fetch available donations
-        donations = db.query(Donation).filter(
+        # 1. Fetch donations belonging to the same environment.
+        # Demo NGOs cannot allocate normal donations.
+        donations = db.query(Donation).join(
+            User,
+            Donation.donor_id == User.id
+        ).filter(
+            User.is_demo == current_user.is_demo,
             Donation.status == "available",
             Donation.available_quantity > 0,
             Donation.expiry_time > current_time
         ).all()
 
-        # 2. Fetch only this NGO's active requests
-        requests = db.query(FoodRequest).filter(
+        # 2. Fetch only the current NGO's active requests.
+        requests = db.query(FoodRequest).join(
+            User,
+            FoodRequest.ngo_id == User.id
+        ).filter(
             FoodRequest.ngo_id == current_user.id,
+            User.is_demo == current_user.is_demo,
             FoodRequest.status.in_([
                 "open",
                 "partially_fulfilled"
@@ -64,7 +73,7 @@ def run_allocation(
                 "allocations": []
             }
 
-        # 3. Run greedy algorithm
+        # 3. Run the existing greedy allocation algorithm.
         allocation_plan = greedy_allocate(
             donations,
             requests
@@ -77,7 +86,7 @@ def run_allocation(
                 "allocations": []
             }
 
-        # 4. Create lookup dictionaries
+        # 4. Create lookup dictionaries.
         donation_map = {
             donation.id: donation
             for donation in donations
@@ -88,7 +97,7 @@ def run_allocation(
             for request in requests
         }
 
-        # 5. Save allocations and update quantities
+        # 5. Save allocation records and update quantities.
         for item in allocation_plan:
 
             donation = donation_map[item["donation_id"]]
@@ -115,7 +124,7 @@ def run_allocation(
             else:
                 food_request.status = "partially_fulfilled"
 
-        # 6. Commit all database changes together
+        # 6. Commit all changes together.
         db.commit()
 
         total_allocated = sum(
@@ -138,9 +147,9 @@ def run_allocation(
         )
 
 
-# -------------------------------------------------
-# GET ALLOCATION HISTORY FOR LOGGED-IN NGO
-# -------------------------------------------------
+# =========================================
+# 2. GET ALLOCATION HISTORY FOR CURRENT NGO
+# =========================================
 
 @router.get(
     "/history",
@@ -151,7 +160,6 @@ def get_allocation_history(
     db: Session = Depends(get_db)
 ):
     try:
-        # Join allocation, request, donation and donor
         history_records = (
             db.query(Allocation, Donation, User)
             .join(
@@ -166,9 +174,9 @@ def get_allocation_history(
                 User,
                 Donation.donor_id == User.id
             )
-            # Restrict history to the logged-in NGO
             .filter(
-                FoodRequest.ngo_id == current_user.id
+                FoodRequest.ngo_id == current_user.id,
+                User.is_demo == current_user.is_demo
             )
             .order_by(
                 Allocation.created_at.desc(),
@@ -177,7 +185,6 @@ def get_allocation_history(
             .all()
         )
 
-        # Prepare response
         history = []
 
         for allocation, donation, donor in history_records:

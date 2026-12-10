@@ -1,6 +1,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { apiRequest } from './api'
+import DemoModeBanner from './DemoModeBanner'
 import './DonorDashboard.css'
 
 function DonorDashboard({ session, onLogout }) {
@@ -255,6 +256,12 @@ function DonorDashboard({ session, onLogout }) {
           </button>
         </div>
       </header>
+
+      {/* Interactive Demo Banner */}
+      <DemoModeBanner
+        isDemo={session?.user?.is_demo}
+        role={session?.user?.role}
+      />
 
       <main className="dashboard-content">
 

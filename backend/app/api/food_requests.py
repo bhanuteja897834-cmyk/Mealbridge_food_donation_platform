@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.database import get_db
+
 from app.models.user import User
 from app.models.food_request import FoodRequest
 
@@ -22,7 +23,10 @@ router = APIRouter(
 )
 
 
-# 1. Create a food request
+# =========================================
+# 1. CREATE A FOOD REQUEST
+# =========================================
+
 @router.post("/", response_model=FoodRequestResponse, status_code=201)
 def create_food_request(
     request_data: FoodRequestCreate,
@@ -36,7 +40,8 @@ def create_food_request(
             detail="Required-by time must be in the future"
         )
 
-    # Create request using authenticated NGO ID
+    # Associate request with authenticated NGO.
+    # Demo requests automatically belong to the demo NGO.
     new_request = FoodRequest(
         ngo_id=current_user.id,
         food_name=request_data.food_name,
@@ -65,14 +70,25 @@ def create_food_request(
         )
 
 
-# 2. Get all active food requests
+# =========================================
+# 2. GET FOOD REQUESTS FOR CURRENT NGO
+# =========================================
+
 @router.get("/", response_model=list[FoodRequestResponse])
 def get_food_requests(
+    current_user: User = Depends(require_role("ngo")),
     db: Session = Depends(get_db)
 ):
     current_time = datetime.now(timezone.utc)
 
-    requests = db.query(FoodRequest).filter(
+    # Only return requests belonging to the authenticated NGO
+    # and within the same environment (demo or normal).
+    requests = db.query(FoodRequest).join(
+        User,
+        FoodRequest.ngo_id == User.id
+    ).filter(
+        FoodRequest.ngo_id == current_user.id,
+        User.is_demo == current_user.is_demo,
         FoodRequest.status.in_([
             "open",
             "partially_fulfilled"

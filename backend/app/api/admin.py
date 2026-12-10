@@ -1,9 +1,9 @@
-
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session, aliased
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.database import get_db
 from app.core.dependencies import require_admin
@@ -12,6 +12,8 @@ from app.models.user import User
 from app.models.donation import Donation
 from app.models.food_request import FoodRequest
 from app.models.allocation import Allocation
+
+from app.services.demo_data import reset_demo_workspace
 
 
 router = APIRouter(
@@ -31,87 +33,119 @@ def get_admin_dashboard(
 ):
     now = datetime.now(timezone.utc)
 
-    # User statistics
-    total_users = db.query(func.count(User.id)).scalar() or 0
+    # -----------------------------------------
+    # USER STATISTICS
+    # -----------------------------------------
 
-    total_donors = db.query(func.count(User.id)).filter(
+    user_query = db.query(User).filter(
+        User.is_demo == admin.is_demo
+    )
+
+    total_users = user_query.count()
+
+    total_donors = user_query.filter(
         User.role == "donor"
-    ).scalar() or 0
+    ).count()
 
-    total_ngos = db.query(func.count(User.id)).filter(
+    total_ngos = user_query.filter(
         User.role == "ngo"
-    ).scalar() or 0
+    ).count()
 
-    total_admins = db.query(func.count(User.id)).filter(
+    total_admins = user_query.filter(
         User.role == "admin"
-    ).scalar() or 0
+    ).count()
 
-    # Donation statistics
-    total_donations = db.query(
-        func.count(Donation.id)
-    ).scalar() or 0
+    # -----------------------------------------
+    # DONATION STATISTICS
+    # -----------------------------------------
 
-    available_donations = db.query(
-        func.count(Donation.id)
+    donation_query = db.query(Donation).join(
+        User,
+        Donation.donor_id == User.id
     ).filter(
+        User.is_demo == admin.is_demo
+    )
+
+    total_donations = donation_query.count()
+
+    available_donations = donation_query.filter(
         Donation.available_quantity > 0,
         Donation.expiry_time > now,
         Donation.status == "available"
-    ).scalar() or 0
+    ).count()
 
-    expired_donations = db.query(
-        func.count(Donation.id)
-    ).filter(
+    expired_donations = donation_query.filter(
         Donation.expiry_time <= now
-    ).scalar() or 0
+    ).count()
 
-    depleted_donations = db.query(
-        func.count(Donation.id)
-    ).filter(
+    depleted_donations = donation_query.filter(
         Donation.available_quantity == 0
-    ).scalar() or 0
+    ).count()
 
-    # Food request statistics
-    total_requests = db.query(
-        func.count(FoodRequest.id)
-    ).scalar() or 0
+    # -----------------------------------------
+    # FOOD REQUEST STATISTICS
+    # -----------------------------------------
 
-    open_requests = db.query(
-        func.count(FoodRequest.id)
+    request_query = db.query(FoodRequest).join(
+        User,
+        FoodRequest.ngo_id == User.id
     ).filter(
+        User.is_demo == admin.is_demo
+    )
+
+    total_requests = request_query.count()
+
+    open_requests = request_query.filter(
         FoodRequest.status == "open"
-    ).scalar() or 0
+    ).count()
 
-    partially_fulfilled_requests = db.query(
-        func.count(FoodRequest.id)
-    ).filter(
+    partially_fulfilled_requests = request_query.filter(
         FoodRequest.status == "partially_fulfilled"
-    ).scalar() or 0
+    ).count()
 
-    fulfilled_requests = db.query(
-        func.count(FoodRequest.id)
-    ).filter(
+    fulfilled_requests = request_query.filter(
         FoodRequest.status == "fulfilled"
-    ).scalar() or 0
+    ).count()
 
-    cancelled_requests = db.query(
-        func.count(FoodRequest.id)
-    ).filter(
+    cancelled_requests = request_query.filter(
         FoodRequest.status == "cancelled"
-    ).scalar() or 0
+    ).count()
 
-    # Allocation statistics
-    total_allocations = db.query(
+    # -----------------------------------------
+    # ALLOCATION STATISTICS
+    # -----------------------------------------
+
+    Donor = aliased(User)
+    NGO = aliased(User)
+
+    allocation_query = db.query(
+        Allocation,
+        Donation,
+        FoodRequest
+    ).join(
+        Donation,
+        Allocation.donation_id == Donation.id
+    ).join(
+        FoodRequest,
+        Allocation.request_id == FoodRequest.id
+    ).join(
+        Donor,
+        Donation.donor_id == Donor.id
+    ).join(
+        NGO,
+        FoodRequest.ngo_id == NGO.id
+    ).filter(
+        Donor.is_demo == admin.is_demo,
+        NGO.is_demo == admin.is_demo
+    )
+
+    total_allocations = allocation_query.with_entities(
         func.count(Allocation.id)
     ).scalar() or 0
 
-    # Never combine different measurement units.
-    allocation_quantity_rows = db.query(
+    allocation_quantity_rows = allocation_query.with_entities(
         Donation.unit,
         func.sum(Allocation.allocated_quantity)
-    ).join(
-        Allocation,
-        Allocation.donation_id == Donation.id
     ).group_by(
         Donation.unit
     ).all()
@@ -149,7 +183,7 @@ def get_admin_dashboard(
 
 
 # =========================================
-# 2. VIEW ALL REGISTERED USERS
+# 2. VIEW USERS
 # =========================================
 
 @router.get("/users")
@@ -159,7 +193,9 @@ def get_all_users(
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin)
 ):
-    users = db.query(User).order_by(
+    users = db.query(User).filter(
+        User.is_demo == admin.is_demo
+    ).order_by(
         User.created_at.desc()
     ).offset(skip).limit(limit).all()
 
@@ -176,7 +212,7 @@ def get_all_users(
 
 
 # =========================================
-# 3. VIEW ALL FOOD DONATIONS
+# 3. VIEW FOOD DONATIONS
 # =========================================
 
 @router.get("/donations")
@@ -192,6 +228,8 @@ def get_all_donations(
     ).join(
         User,
         Donation.donor_id == User.id
+    ).filter(
+        User.is_demo == admin.is_demo
     ).order_by(
         Donation.created_at.desc()
     ).offset(skip).limit(limit).all()
@@ -217,7 +255,7 @@ def get_all_donations(
 
 
 # =========================================
-# 4. VIEW ALL NGO FOOD REQUESTS
+# 4. VIEW NGO FOOD REQUESTS
 # =========================================
 
 @router.get("/requests")
@@ -233,6 +271,8 @@ def get_all_requests(
     ).join(
         User,
         FoodRequest.ngo_id == User.id
+    ).filter(
+        User.is_demo == admin.is_demo
     ).order_by(
         FoodRequest.created_at.desc()
     ).offset(skip).limit(limit).all()
@@ -258,7 +298,7 @@ def get_all_requests(
 
 
 # =========================================
-# 5. VIEW ALL FOOD ALLOCATIONS
+# 5. VIEW FOOD ALLOCATIONS
 # =========================================
 
 @router.get("/allocations")
@@ -268,7 +308,7 @@ def get_all_allocations(
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin)
 ):
-    # User table is joined twice:
+    # Join the User table twice:
     # once for the donor and once for the NGO.
     Donor = aliased(User)
     NGO = aliased(User)
@@ -291,6 +331,9 @@ def get_all_allocations(
     ).join(
         NGO,
         FoodRequest.ngo_id == NGO.id
+    ).filter(
+        Donor.is_demo == admin.is_demo,
+        NGO.is_demo == admin.is_demo
     ).order_by(
         Allocation.created_at.desc()
     ).offset(skip).limit(limit).all()
@@ -311,3 +354,45 @@ def get_all_allocations(
         }
         for allocation, donation, request, donor, ngo in results
     ]
+
+
+# =========================================
+# 6. RESET INTERACTIVE DEMO WORKSPACE
+# =========================================
+
+@router.post("/demo/reset")
+def reset_demo_data(
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin)
+):
+    # Only the dedicated demo administrator can reset demo data.
+    if not admin.is_demo:
+        raise HTTPException(
+            status_code=403,
+            detail="Only the demo administrator can reset demo data."
+        )
+
+    try:
+        # Restore the original demo workspace.
+        result = reset_demo_workspace(db)
+
+        # Commit all reset operations together.
+        db.commit()
+
+        return result
+
+    except ValueError as error:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail=str(error)
+        )
+
+    except SQLAlchemyError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to reset the demo workspace."
+        )

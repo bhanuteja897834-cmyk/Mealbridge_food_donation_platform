@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { apiRequest } from './api'
+import DemoModeBanner from './DemoModeBanner'
 import './AdminDashboard.css'
 
 const USERS_PER_PAGE = 10
@@ -21,6 +22,8 @@ function AdminDashboard({ session, onLogout }) {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
+  const [resettingDemo, setResettingDemo] = useState(false)
+  const [demoResetMessage, setDemoResetMessage] = useState('')
 
   const token = session?.token
 
@@ -170,6 +173,72 @@ function AdminDashboard({ session, onLogout }) {
       )
     } finally {
       setRefreshing(false)
+    }
+  }
+
+  // =========================================
+  // RESET DEMO WORKSPACE
+  // =========================================
+
+  async function handleDemoReset() {
+    // Only the dedicated demo administrator can reset demo data.
+    if (
+      !session?.user?.is_demo ||
+      session?.user?.role !== 'admin'
+    ) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      'Reset the entire demo workspace?\n\n' +
+      'This will remove demo donations, requests and allocation records, ' +
+      'then recreate the initial sample data.\n\n' +
+      'Normal MealBridge accounts and their data will not be affected.'
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    setResettingDemo(true)
+    setDemoResetMessage('')
+    setError('')
+
+    try {
+      const result = await apiRequest('/admin/demo/reset', {
+        method: 'POST',
+        token
+      })
+
+      setDemoResetMessage(
+        result?.message || 'Demo workspace reset successfully.'
+      )
+
+      // Remove active filters so the restored sample records are visible.
+      setUserSearch('')
+      setUserRoleFilter('all')
+      setUserPage(1)
+      setDonationSearch('')
+      setDonationStatusFilter('all')
+      setDonationUnitFilter('all')
+      setDonationPage(1)
+      setRequestSearch('')
+      setRequestStatusFilter('all')
+      setRequestUnitFilter('all')
+      setRequestPage(1)
+      setAllocationSearch('')
+      setAllocationUnitFilter('all')
+      setAllocationPage(1)
+
+      // Reload all Admin dashboard information.
+      const updatedData = await fetchAdminData()
+      updateDashboard(updatedData)
+    } catch (err) {
+      setError(
+        err.message || 'Unable to reset the demo workspace.'
+      )
+    } finally {
+      setResettingDemo(false)
     }
   }
 
@@ -725,6 +794,19 @@ function AdminDashboard({ session, onLogout }) {
         </div>
 
       </header>
+
+      {/* Interactive Demo Banner */}
+      <DemoModeBanner
+        isDemo={session?.user?.is_demo}
+        role={session?.user?.role}
+        onResetDemo={
+          session?.user?.is_demo
+            ? handleDemoReset
+            : undefined
+        }
+        isResetting={resettingDemo}
+        resetMessage={demoResetMessage}
+      />
 
       <main className="admin-content">
 
