@@ -507,17 +507,18 @@ function App() {
           <div className="hero-content">
 
             <span className="eyebrow">
-              FOOD SHARING MADE SIMPLE
+              GOOD FOOD. SECOND CHANCES.
             </span>
 
             <h1>
-              Good food deserves
-              <span> a second destination.</span>
+              Turn surplus food into
+              <span> someone's next meal.</span>
             </h1>
 
             <p className="hero-description">
-              MealBridge connects food donors with NGOs to make
-              surplus food sharing simpler, faster and more meaningful.
+              Every day, good food goes unused while communities
+              need it. MealBridge connects food donors with NGOs
+              to help bridge that gap.
             </p>
 
             <div className="hero-actions">
@@ -534,28 +535,23 @@ function App() {
                 href="#demo"
                 className="demo-cta-button"
                 onClick={openDemoSelection}
-                aria-label="Try the interactive MealBridge demo. No signup required."
+                aria-label="Try the interactive MealBridge demo"
               >
                 <span className="demo-cta-icon" aria-hidden="true">▶</span>
-                <span className="demo-cta-copy">
-                  <strong>Try Interactive Demo</strong>
-                  <small>No signup required · Explore all three roles</small>
-                </span>
-                <span className="demo-cta-arrow" aria-hidden="true">→</span>
-              </a>
 
-              <a
-                href="#how-it-works"
-                className="secondary-button"
-              >
-                Discover how it works
+                <span className="demo-cta-copy">
+                  <strong>Explore Live Demo</strong>
+                  <small>No signup required</small>
+                </span>
+
+                <span className="demo-cta-arrow" aria-hidden="true">→</span>
               </a>
 
             </div>
 
             <div className="hero-note">
               <span className="status-dot"></span>
-              Connecting donors, NGOs and available food
+              Connecting surplus food with communities in need
             </div>
 
           </div>
