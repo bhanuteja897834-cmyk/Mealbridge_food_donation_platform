@@ -480,7 +480,7 @@ function App() {
           </a>
 
           <a
-            href="http://localhost:8000/docs"
+            href="https://mealbridge-api-ogon.onrender.com/docs"
             target="_blank"
             rel="noreferrer"
           >
