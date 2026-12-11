@@ -934,3 +934,545 @@
     transform: none;
   }
 }
+
+/* Multiple food items in one donation submission */
+.donor-dashboard .food-items-toolbar,
+.donor-dashboard .food-item-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.donor-dashboard .food-items-toolbar {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #e1ebe3;
+  border-radius: 10px;
+  background: #f5f9f5;
+}
+
+.donor-dashboard .food-items-toolbar > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.donor-dashboard .food-items-toolbar strong {
+  color: #214a36;
+  font-size: 14px;
+}
+
+.donor-dashboard .food-items-toolbar span {
+  color: #718078;
+  font-size: 12px;
+}
+
+.donor-dashboard .food-item-card {
+  margin-bottom: 18px;
+  padding: 18px;
+  border: 1px solid #e3ebe5;
+  border-radius: 11px;
+  background: #fcfdfc;
+}
+
+.donor-dashboard .food-item-card-header {
+  margin-bottom: 16px;
+}
+
+.donor-dashboard .food-item-card-header h3 {
+  color: #214a36;
+  font-size: 15px;
+}
+
+.donor-dashboard .food-item-card .form-group:last-child {
+  margin-bottom: 0;
+}
+
+.donor-dashboard .add-food-item-button,
+.donor-dashboard .remove-food-item-button {
+  padding: 9px 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.donor-dashboard .add-food-item-button {
+  border: 1px solid #c8dfce;
+  background: #eaf5ed;
+  color: #246b4b;
+}
+
+.donor-dashboard .remove-food-item-button {
+  border: 1px solid #f0d2ce;
+  background: #fff5f3;
+  color: #b5473c;
+}
+
+.donor-dashboard .add-food-item-button:hover:not(:disabled) {
+  background: #dff0e4;
+}
+
+.donor-dashboard .remove-food-item-button:hover:not(:disabled) {
+  background: #ffebe8;
+}
+
+.donor-dashboard .add-food-item-button:disabled,
+.donor-dashboard .remove-food-item-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .donor-dashboard .food-items-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .donor-dashboard .food-item-card {
+    padding: 14px;
+  }
+}
+
+
+/* Compact multi-item editor: summaries stay small, one item expands at a time. */
+.donor-dashboard .food-items-grid,
+.ngo-dashboard .food-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.donor-dashboard .food-item-card,
+.ngo-dashboard .food-item-card {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #e3ebe5;
+  border-radius: 11px;
+  background: #fcfdfc;
+}
+
+.donor-dashboard .food-item-card.is-expanded,
+.ngo-dashboard .food-item-card.is-expanded {
+  grid-column: 1 / -1;
+  padding: 18px;
+  background: #ffffff;
+}
+
+.donor-dashboard .food-item-card-header,
+.ngo-dashboard .food-item-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.donor-dashboard .food-item-card-header h3,
+.ngo-dashboard .food-item-card-header h3 {
+  color: #214a36;
+  font-size: 15px;
+}
+
+.donor-dashboard .food-item-header-actions,
+.ngo-dashboard .food-item-header-actions,
+.donor-dashboard .food-item-summary-actions,
+.ngo-dashboard .food-item-summary-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.donor-dashboard .food-item-summary,
+.ngo-dashboard .food-item-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 92px;
+}
+
+.donor-dashboard .food-item-summary-content,
+.ngo-dashboard .food-item-summary-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.donor-dashboard .food-item-kicker,
+.ngo-dashboard .food-item-kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: #75877c;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.donor-dashboard .food-item-summary h3,
+.ngo-dashboard .food-item-summary h3 {
+  overflow: hidden;
+  margin: 0 0 4px;
+  color: #214a36;
+  font-size: 14px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.donor-dashboard .food-item-summary p,
+.ngo-dashboard .food-item-summary p {
+  overflow: hidden;
+  margin: 0 0 7px;
+  color: #718078;
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.donor-dashboard .food-item-summary-meta,
+.ngo-dashboard .food-item-summary-meta {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: #eaf5ed;
+  color: #246b4b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.donor-dashboard .edit-food-item-button,
+.ngo-dashboard .edit-food-item-button,
+.donor-dashboard .done-food-item-button,
+.ngo-dashboard .done-food-item-button,
+.donor-dashboard .remove-food-item-button,
+.ngo-dashboard .remove-food-item-button {
+  padding: 7px 10px;
+  border: 1px solid #dce8df;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #28694e;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.donor-dashboard .edit-food-item-button:hover:not(:disabled),
+.ngo-dashboard .edit-food-item-button:hover:not(:disabled),
+.donor-dashboard .done-food-item-button:hover:not(:disabled),
+.ngo-dashboard .done-food-item-button:hover:not(:disabled) {
+  background: #edf5ef;
+}
+
+.donor-dashboard .remove-food-item-button,
+.ngo-dashboard .remove-food-item-button {
+  border-color: #f0d2ce;
+  background: #fff5f3;
+  color: #b5473c;
+}
+
+.donor-dashboard .remove-food-item-button:hover:not(:disabled),
+.ngo-dashboard .remove-food-item-button:hover:not(:disabled) {
+  background: #ffebe8;
+}
+
+.donor-dashboard .edit-food-item-button:disabled,
+.ngo-dashboard .edit-food-item-button:disabled,
+.donor-dashboard .done-food-item-button:disabled,
+.ngo-dashboard .done-food-item-button:disabled,
+.donor-dashboard .remove-food-item-button:disabled,
+.ngo-dashboard .remove-food-item-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.donor-dashboard .food-item-card.is-expanded .form-group:last-child,
+.ngo-dashboard .food-item-card.is-expanded .form-group:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  .donor-dashboard .food-items-grid,
+  .ngo-dashboard .food-items-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .donor-dashboard .food-item-card.is-expanded,
+  .ngo-dashboard .food-item-card.is-expanded {
+    grid-column: auto;
+  }
+
+  .donor-dashboard .food-item-card.is-collapsed,
+  .ngo-dashboard .food-item-card.is-collapsed {
+    padding: 12px;
+  }
+
+  .donor-dashboard .food-item-summary,
+  .ngo-dashboard .food-item-summary {
+    min-height: 78px;
+  }
+}
+
+/* Compact searchable donation records */
+.donor-dashboard .records-toolbar,
+.ngo-dashboard .records-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 18px 0 10px;
+}
+
+.donor-dashboard .records-search,
+.ngo-dashboard .records-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid #dce5df;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #718078;
+}
+
+.donor-dashboard .records-search:focus-within,
+.ngo-dashboard .records-search:focus-within {
+  border-color: #26865e;
+  box-shadow: 0 0 0 3px rgba(38, 134, 94, 0.09);
+}
+
+.records-search > span {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.donor-dashboard .records-search input,
+.ngo-dashboard .records-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #254334;
+  font: inherit;
+  box-shadow: none;
+}
+
+.donor-dashboard .records-search input:focus,
+.ngo-dashboard .records-search input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.donor-dashboard .records-filters,
+.ngo-dashboard .records-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.donor-dashboard .records-filters select,
+.ngo-dashboard .records-filters select {
+  max-width: 190px;
+  min-width: 118px;
+  padding: 10px 11px;
+  border: 1px solid #dce5df;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #365445;
+  font: inherit;
+  font-size: 12px;
+}
+
+.donor-dashboard .records-result-count,
+.ngo-dashboard .records-result-count {
+  margin: 0 0 12px;
+  color: #819087;
+  font-size: 12px;
+}
+
+.donor-dashboard .compact-record-grid,
+.ngo-dashboard .compact-record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+
+.donor-dashboard .compact-record-card,
+.ngo-dashboard .compact-record-card {
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.donor-dashboard .compact-record-card h3,
+.ngo-dashboard .compact-record-card h3 {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.donor-dashboard .compact-record-card .donation-description,
+.ngo-dashboard .compact-record-card .donation-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 9px 0;
+}
+
+.donor-dashboard .compact-record-details,
+.ngo-dashboard .compact-record-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 12px;
+  font-size: 11px;
+}
+
+.donor-dashboard .record-location,
+.ngo-dashboard .record-location {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.donor-dashboard .record-quantity,
+.ngo-dashboard .record-quantity {
+  color: #1c684b;
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.donor-dashboard .records-pagination,
+.ngo-dashboard .records-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid #edf1ed;
+  color: #78877e;
+  font-size: 12px;
+}
+
+.donor-dashboard .records-pagination > div,
+.ngo-dashboard .records-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.donor-dashboard .records-pagination button,
+.ngo-dashboard .records-pagination button,
+.donor-dashboard .records-empty-state button,
+.ngo-dashboard .records-empty-state button {
+  padding: 7px 11px;
+  border: 1px solid #d8e6dc;
+  border-radius: 8px;
+  background: #f5faf6;
+  color: #276d4e;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.donor-dashboard .records-pagination button:disabled,
+.ngo-dashboard .records-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.donor-dashboard .records-empty-state,
+.ngo-dashboard .records-empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 150px;
+  padding: 22px;
+  border: 1px dashed #d8e6dc;
+  border-radius: 11px;
+  color: #718078;
+  text-align: center;
+  font-size: 13px;
+}
+
+.donor-dashboard .records-empty-state > span,
+.ngo-dashboard .records-empty-state > span {
+  font-size: 25px;
+}
+
+.donor-dashboard .records-empty-state strong,
+.ngo-dashboard .records-empty-state strong {
+  color: #385746;
+}
+
+.donor-dashboard .compact-record-card .delete-donation-button {
+  margin-top: 13px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+/* Keep donor list cards compact on small displays. */
+@media (max-width: 760px) {
+  .donor-dashboard .compact-record-grid,
+  .ngo-dashboard .compact-record-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .donor-dashboard .records-toolbar,
+  .ngo-dashboard .records-toolbar {
+    align-items: stretch;
+  }
+
+  .donor-dashboard .records-filters,
+  .ngo-dashboard .records-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .donor-dashboard .records-filters select,
+  .ngo-dashboard .records-filters select {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .donor-dashboard .records-filters,
+  .ngo-dashboard .records-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .donor-dashboard .records-pagination,
+  .ngo-dashboard .records-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .donor-dashboard .records-pagination > div,
+  .ngo-dashboard .records-pagination > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .donor-dashboard .compact-record-details,
+  .ngo-dashboard .compact-record-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

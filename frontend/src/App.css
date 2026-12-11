@@ -46,8 +46,15 @@
   color: #25845d;
 }
 
-/* Make Explore Demo clearly visible in the navbar. */
-.nav-links .nav-demo-link {
+/* Keep Explore Demo beside Get Started at the right of the navbar. */
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.nav-actions .nav-demo-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -61,7 +68,7 @@
   transition: background 0.2s, border-color 0.2s, transform 0.2s;
 }
 
-.nav-links .nav-demo-link:hover {
+.nav-actions .nav-demo-link:hover {
   background: #e0f0e4;
   border-color: #a9d0b6;
   color: #135a3d;
@@ -541,9 +548,19 @@
     font-size: 19px;
   }
 
-  .nav-button {
-    padding: 11px 15px;
-    font-size: 12px;
+  .nav-actions {
+    gap: 8px;
+  }
+
+  .nav-actions .nav-demo-link {
+    padding: 8px 10px;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .nav-actions .nav-button {
+    padding: 11px 12px;
+    font-size: 11px;
   }
 
   .hero {
@@ -1378,5 +1395,40 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Keep both navbar actions visible on narrow mobile screens. */
+@media (max-width: 380px) {
+  .navbar {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .navbar .logo {
+    gap: 7px;
+    font-size: 17px;
+  }
+
+  .navbar .logo-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+
+  .nav-actions {
+    gap: 6px;
+  }
+
+  .nav-actions .nav-demo-link {
+    padding: 7px 8px;
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .nav-actions .nav-button {
+    padding: 9px 10px;
+    font-size: 10px;
   }
 }

@@ -11,6 +11,7 @@ from app.models.donation import Donation
 
 from app.schemas.donation import (
     DonationCreate,
+    DonationBatchCreate,
     DonationResponse,
     DonationUpdate
 )
@@ -73,6 +74,50 @@ def create_donation(
 # =========================================
 # 2. GET AVAILABLE DONATIONS
 # =========================================
+
+@router.post("/batch", response_model=list[DonationResponse], status_code=201)
+def create_donations_batch(
+    donation_data: DonationBatchCreate,
+    current_user: User = Depends(require_role("donor")),
+    db: Session = Depends(get_db)
+):
+    if donation_data.expiry_time <= datetime.now(timezone.utc):
+        raise HTTPException(
+            status_code=422,
+            detail="Expiry time must be in the future"
+        )
+
+    new_donations = [
+        Donation(
+            donor_id=current_user.id,
+            food_name=item.food_name.strip(),
+            description=(item.description or "").strip(),
+            quantity=item.quantity,
+            available_quantity=item.quantity,
+            unit=item.unit,
+            expiry_time=donation_data.expiry_time,
+            pickup_location=donation_data.pickup_location.strip(),
+            status="available"
+        )
+        for item in donation_data.items
+    ]
+
+    try:
+        db.add_all(new_donations)
+        db.commit()
+
+        for donation in new_donations:
+            db.refresh(donation)
+
+        return new_donations
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create food donations"
+        )
+
 
 @router.get("/", response_model=list[DonationResponse])
 def get_donations(

@@ -12,6 +12,7 @@ from app.models.food_request import FoodRequest
 
 from app.schemas.food_request import (
     FoodRequestCreate,
+    FoodRequestBatchCreate,
     FoodRequestResponse
 )
 
@@ -71,6 +72,50 @@ def create_food_request(
 # =========================================
 # 2. GET FOOD REQUESTS FOR CURRENT NGO
 # =========================================
+
+@router.post("/batch", response_model=list[FoodRequestResponse], status_code=201)
+def create_food_requests_batch(
+    request_data: FoodRequestBatchCreate,
+    current_user: User = Depends(require_role("ngo")),
+    db: Session = Depends(get_db)
+):
+    if request_data.required_by <= datetime.now(timezone.utc):
+        raise HTTPException(
+            status_code=422,
+            detail="Required-by time must be in the future"
+        )
+
+    new_requests = [
+        FoodRequest(
+            ngo_id=current_user.id,
+            food_name=item.food_name.strip(),
+            description=(item.description or "").strip(),
+            quantity=item.quantity,
+            remaining_quantity=item.quantity,
+            unit=item.unit,
+            required_by=request_data.required_by,
+            pickup_location=request_data.pickup_location.strip(),
+            status="open"
+        )
+        for item in request_data.items
+    ]
+
+    try:
+        db.add_all(new_requests)
+        db.commit()
+
+        for food_request in new_requests:
+            db.refresh(food_request)
+
+        return new_requests
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create food requests"
+        )
+
 
 @router.get("/", response_model=list[FoodRequestResponse])
 def get_food_requests(

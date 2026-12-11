@@ -471,15 +471,6 @@ function App() {
           </a>
 
           <a
-            href="#demo"
-            className="nav-demo-link"
-            onClick={openDemoSelection}
-          >
-            <span className="nav-demo-dot" aria-hidden="true"></span>
-            Explore Demo
-          </a>
-
-          <a
             href="https://mealbridge-api-ogon.onrender.com/docs"
             target="_blank"
             rel="noreferrer"
@@ -489,13 +480,26 @@ function App() {
 
         </div>
 
-        <a
-          href="#get-started"
-          className="nav-button"
-          onClick={openRoleSelection}
-        >
-          Get Started
-        </a>
+        <div className="nav-actions">
+
+          <a
+            href="#demo"
+            className="nav-demo-link"
+            onClick={openDemoSelection}
+          >
+            <span className="nav-demo-dot" aria-hidden="true"></span>
+            Explore Demo
+          </a>
+
+          <a
+            href="#get-started"
+            className="nav-button"
+            onClick={openRoleSelection}
+          >
+            Get Started
+          </a>
+
+        </div>
 
       </nav>
 

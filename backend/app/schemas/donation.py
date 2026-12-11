@@ -90,3 +90,22 @@ class DonationUpdate(BaseModel):
                 )
 
         return value
+
+class DonationBatchItem(BaseModel):
+    food_name: str = Field(min_length=2, max_length=120)
+    description: str | None = None
+    quantity: int = Field(gt=0)
+    unit: str = Field(default="kg", max_length=30)
+
+
+class DonationBatchCreate(BaseModel):
+    items: list[DonationBatchItem] = Field(min_length=1, max_length=10)
+    expiry_time: datetime
+    pickup_location: str = Field(min_length=3, max_length=255)
+
+    @field_validator("expiry_time")
+    @classmethod
+    def validate_expiry_timezone(cls, value):
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Expiry time must include a timezone")
+        return value

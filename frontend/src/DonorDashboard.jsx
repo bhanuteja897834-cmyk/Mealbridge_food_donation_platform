@@ -5,6 +5,38 @@ import DemoModeBanner from './DemoModeBanner'
 import ProfilePanel from './ProfilePanel'
 import './DonorDashboard.css'
 
+const MAX_FOOD_ITEMS = 10
+
+function createEmptyFoodItem() {
+  return {
+    food_name: '',
+    description: '',
+    quantity: '',
+    unit: 'kg'
+  }
+}
+
+function isFoodItemComplete(item) {
+  const foodName = typeof item.food_name === 'string'
+    ? item.food_name.trim()
+    : ''
+  const description = typeof item.description === 'string'
+    ? item.description.trim()
+    : ''
+  const quantity = Number(item.quantity)
+  const validUnits = ['kg', 'litres', 'packets', 'pieces']
+
+  return (
+    foodName.length >= 2 &&
+    description.length > 0 &&
+    Number.isInteger(quantity) &&
+    quantity > 0 &&
+    validUnits.includes(item.unit)
+  )
+}
+
+const RECORDS_PAGE_SIZE = 4
+
 function DonorDashboard({ session, onLogout }) {
   const [donations, setDonations] = useState([])
 
@@ -16,14 +48,31 @@ function DonorDashboard({ session, onLogout }) {
   const [success, setSuccess] = useState('')
   const [showProfile, setShowProfile] = useState(false)
 
+  const [donationSearch, setDonationSearch] = useState('')
+  const [donationUnitFilter, setDonationUnitFilter] = useState('all')
+  const [donationExpiryFilter, setDonationExpiryFilter] = useState('all')
+  const [filterNow, setFilterNow] = useState(null)
+
+  // Keep expiry filters time-aware without reading the clock during render.
+  useEffect(() => {
+    const updateFilterTime = () => setFilterNow(Date.now())
+
+    updateFilterTime()
+    const intervalId = window.setInterval(updateFilterTime, 60000)
+
+    return () => window.clearInterval(intervalId)
+  }, [])
+
+  const [donationSort, setDonationSort] = useState('expiry')
+  const [donationPage, setDonationPage] = useState(1)
+
   const token = session?.token
   const userId = session?.user?.id
 
+  const [activeItemIndex, setActiveItemIndex] = useState(0)
+
   const [form, setForm] = useState({
-    food_name: '',
-    description: '',
-    quantity: '',
-    unit: 'kg',
+    items: [createEmptyFoodItem()],
     expiry_time: '',
     pickup_location: ''
   })
@@ -101,20 +150,71 @@ function DonorDashboard({ session, onLogout }) {
     }))
   }
 
-  // Create a new food donation
+  function handleItemChange(index, field, value) {
+    setForm(previous => ({
+      ...previous,
+      items: previous.items.map((item, itemIndex) => (
+        itemIndex === index ? { ...item, [field]: value } : item
+      ))
+    }))
+  }
+
+  function handleAddItem() {
+    if (form.items.length >= MAX_FOOD_ITEMS) return
+
+    if (!form.items.every(isFoodItemComplete)) {
+      setError('Complete the current food item before adding another.')
+      return
+    }
+
+    setError('')
+    setActiveItemIndex(form.items.length)
+    setForm(previous => ({
+      ...previous,
+      items: [...previous.items, createEmptyFoodItem()]
+    }))
+  }
+
+  function handleRemoveItem(index) {
+    if (form.items.length <= 1) return
+
+    setForm(previous => ({
+      ...previous,
+      items: previous.items.filter((_, itemIndex) => itemIndex !== index)
+    }))
+
+    setActiveItemIndex(previous => {
+      if (previous === null) return null
+      if (previous === index) return Math.max(0, index - 1)
+      if (previous > index) return previous - 1
+      return previous
+    })
+  }
+
+  // Create one or more donations with a shared expiry time and pickup location.
   async function handleSubmit(event) {
     event.preventDefault()
-
     setError('')
     setSuccess('')
 
-    const quantity = Number(form.quantity)
-    const expiryDate = new Date(form.expiry_time)
-
-    if (!Number.isFinite(quantity) || quantity <= 0) {
-      setError('Quantity must be greater than zero.')
+    if (!form.pickup_location.trim()) {
+      setError('Please enter a pickup location.')
       return
     }
+
+    const invalidItemIndex = form.items.findIndex(item => (
+      !item.food_name.trim() ||
+      !item.description.trim() ||
+      !Number.isInteger(Number(item.quantity)) ||
+      Number(item.quantity) <= 0
+    ))
+
+    if (invalidItemIndex !== -1) {
+      setError(`Please check the name, description and whole-number quantity for food item ${invalidItemIndex + 1}.`)
+      return
+    }
+
+    const expiryDate = new Date(form.expiry_time)
 
     if (
       !form.expiry_time ||
@@ -128,38 +228,40 @@ function DonorDashboard({ session, onLogout }) {
     try {
       setSubmitting(true)
 
-      const donationData = {
-        food_name: form.food_name.trim(),
-        description: form.description.trim(),
-        quantity,
-        unit: form.unit,
+      const payload = {
+        items: form.items.map(item => ({
+          food_name: item.food_name.trim(),
+          description: item.description.trim(),
+          quantity: Number(item.quantity),
+          unit: item.unit
+        })),
         expiry_time: expiryDate.toISOString(),
         pickup_location: form.pickup_location.trim()
       }
 
-      await apiRequest('/donations/', {
+      const createdDonations = await apiRequest('/donations/batch', {
         method: 'POST',
         token,
-        body: donationData
+        body: payload
       })
 
-      // Clear the form
       setForm({
-        food_name: '',
-        description: '',
-        quantity: '',
-        unit: 'kg',
+        items: [createEmptyFoodItem()],
         expiry_time: '',
         pickup_location: ''
       })
+      setActiveItemIndex(0)
 
-      // Refresh the donation list
       const updatedDonations = await fetchDonations()
       setDonations(updatedDonations)
 
-      setSuccess('Your food donation was created successfully!')
+      const createdCount = Array.isArray(createdDonations)
+        ? createdDonations.length
+        : payload.items.length
+
+      setSuccess(`${createdCount} food donation${createdCount === 1 ? '' : 's'} created successfully!`)
     } catch (err) {
-      setError(err.message || 'Unable to create donation.')
+      setError(err.message || 'Unable to create food donations.')
     } finally {
       setSubmitting(false)
     }
@@ -214,6 +316,46 @@ function DonorDashboard({ session, onLogout }) {
       donation.available_quantity ?? donation.quantity ?? 0
     )
   }
+
+  // Search, filter and paginate the donor's active donations.
+  const donationSearchText = donationSearch.trim().toLowerCase()
+  const donationUnitOptions = [...new Set(
+    donations.map(donation => donation.unit).filter(Boolean)
+  )].sort()
+
+  const filteredDonations = donations
+    .filter(donation => {
+      const matchesSearch = !donationSearchText || [
+        donation.food_name,
+        donation.description,
+        donation.pickup_location,
+        donation.unit
+      ].some(value => String(value || '').toLowerCase().includes(donationSearchText))
+
+      const matchesUnit = donationUnitFilter === 'all' || donation.unit === donationUnitFilter
+      const expiryTime = new Date(donation.expiry_time).getTime()
+      const hoursFromNow = 24 * 60 * 60 * 1000
+      const matchesExpiry = donationExpiryFilter === 'all' || (
+        Number.isFinite(expiryTime) &&
+        filterNow !== null &&
+        expiryTime > filterNow &&
+        expiryTime <= filterNow + (donationExpiryFilter === '24h' ? hoursFromNow : 3 * hoursFromNow)
+      )
+
+      return matchesSearch && matchesUnit && matchesExpiry
+    })
+    .sort((a, b) => {
+      const aTime = new Date(donationSort === 'newest' ? a.created_at : a.expiry_time).getTime()
+      const bTime = new Date(donationSort === 'newest' ? b.created_at : b.expiry_time).getTime()
+      return donationSort === 'newest' ? bTime - aTime : aTime - bTime
+    })
+
+  const donationPageCount = Math.max(1, Math.ceil(filteredDonations.length / RECORDS_PAGE_SIZE))
+  const currentDonationPage = Math.min(donationPage, donationPageCount)
+  const visibleDonations = filteredDonations.slice(
+    (currentDonationPage - 1) * RECORDS_PAGE_SIZE,
+    currentDonationPage * RECORDS_PAGE_SIZE
+  )
 
   // Dashboard statistics
   const activeDonationCount = donations.length
@@ -341,7 +483,7 @@ function DonorDashboard({ session, onLogout }) {
           <div className="dashboard-panel donation-form-panel">
 
             <div className="panel-heading">
-              <h2>Share food</h2>
+              <h2>Donate Food</h2>
               <p>
                 Add details about the food you want to donate.
               </p>
@@ -349,85 +491,162 @@ function DonorDashboard({ session, onLogout }) {
 
             <form onSubmit={handleSubmit}>
 
-              <div className="form-group">
-                <label htmlFor="food_name">
-                  Food name
-                </label>
-
-                <input
-                  id="food_name"
-                  name="food_name"
-                  type="text"
-                  placeholder="e.g. Rice Meals"
-                  value={form.food_name}
-                  onChange={handleChange}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="description">
-                  Description
-                </label>
-
-                <textarea
-                  id="description"
-                  name="description"
-                  placeholder="Describe the food..."
-                  value={form.description}
-                  onChange={handleChange}
-                  rows={3}
-                  required
-                />
-              </div>
-
-              <div className="form-row">
-
-                <div className="form-group">
-                  <label htmlFor="quantity">
-                    Quantity
-                  </label>
-
-                  <input
-                    id="quantity"
-                    name="quantity"
-                    type="number"
-                    min="0.01"
-                    step="any"
-                    placeholder="50"
-                    value={form.quantity}
-                    onChange={handleChange}
-                    required
-                  />
+              <div className="food-items-toolbar">
+                <div>
+                  <strong>Food items</strong>
+                  <span>{form.items.length} of {MAX_FOOD_ITEMS}</span>
                 </div>
+                <button
+                  type="button"
+                  className="add-food-item-button"
+                  onClick={handleAddItem}
+                  disabled={
+                    submitting ||
+                    form.items.length >= MAX_FOOD_ITEMS ||
+                    !form.items.every(isFoodItemComplete)
+                  }
+                  title={
+                    form.items.every(isFoodItemComplete)
+                      ? 'Add another food item'
+                      : 'Complete the current food item first'
+                  }
+                >
+                  + Add another item
+                </button>
+              </div>
 
-                <div className="form-group">
-                  <label htmlFor="unit">
-                    Unit
-                  </label>
+              <p className="food-items-hint" aria-live="polite">
+                {form.items.length >= MAX_FOOD_ITEMS
+                  ? `Maximum of ${MAX_FOOD_ITEMS} food items reached.`
+                  : form.items.every(isFoodItemComplete)
+                    ? 'All current items are complete. You can add another item.'
+                    : 'Complete the current food item name, description and quantity to add another.'}
+              </p>
 
-                  <select
-                    id="unit"
-                    name="unit"
-                    value={form.unit}
-                    onChange={handleChange}
+              <div className="food-items-grid">
+                {form.items.map((item, index) => (
+                  <section
+                    className={`food-item-card ${activeItemIndex === index ? 'is-expanded' : 'is-collapsed'}`}
+                    key={index}
                   >
-                    <option value="kg">Kilograms (kg)</option>
-                    <option value="meals">Meals</option>
-                    <option value="litres">Litres</option>
-                    <option value="packets">Packets</option>
-                    <option value="pieces">Pieces</option>
-                    <option value="portions">Portions</option>
-                  </select>
-                </div>
+                    {activeItemIndex === index ? (
+                      <>
+                        <div className="food-item-card-header">
+                          <h3>Food item {index + 1}</h3>
+                          <div className="food-item-header-actions">
+                            <button
+                              type="button"
+                              className="done-food-item-button"
+                              onClick={() => setActiveItemIndex(null)}
+                              disabled={submitting || !isFoodItemComplete(item)}
+                            >
+                              Done
+                            </button>
+                            {form.items.length > 1 && (
+                              <button
+                                type="button"
+                                className="remove-food-item-button"
+                                onClick={() => handleRemoveItem(index)}
+                                disabled={submitting}
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        </div>
 
+                        <div className="form-group">
+                          <label htmlFor={`donation-food-name-${index}`}>Food name</label>
+                          <input
+                            id={`donation-food-name-${index}`}
+                            type="text"
+                            placeholder="e.g. Rice, Vegetables"
+                            value={item.food_name}
+                            onChange={event => handleItemChange(index, 'food_name', event.target.value)}
+                            required
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label htmlFor={`donation-description-${index}`}>Description</label>
+                          <textarea
+                            id={`donation-description-${index}`}
+                            placeholder="Describe the food..."
+                            value={item.description}
+                            onChange={event => handleItemChange(index, 'description', event.target.value)}
+                            rows={3}
+                            required
+                          />
+                        </div>
+
+                        <div className="form-row">
+                          <div className="form-group">
+                            <label htmlFor={`donation-quantity-${index}`}>Quantity</label>
+                            <input
+                              id={`donation-quantity-${index}`}
+                              type="number"
+                              min="1"
+                              step="1"
+                              placeholder="50"
+                              value={item.quantity}
+                              onChange={event => handleItemChange(index, 'quantity', event.target.value)}
+                              required
+                            />
+                          </div>
+
+                          <div className="form-group">
+                            <label htmlFor={`donation-unit-${index}`}>Unit</label>
+                            <select
+                              id={`donation-unit-${index}`}
+                              value={item.unit}
+                              onChange={event => handleItemChange(index, 'unit', event.target.value)}
+                            >
+                              <option value="kg">Kilograms (kg)</option>
+                              <option value="litres">Litres</option>
+                              <option value="packets">Packets</option>
+                              <option value="pieces">Pieces</option>
+                            </select>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="food-item-summary">
+                        <div className="food-item-summary-content">
+                          <span className="food-item-kicker">Food item {index + 1}</span>
+                          <h3>{item.food_name.trim() || 'Untitled food item'}</h3>
+                          <p>{item.description.trim() || 'No description added yet.'}</p>
+                          <span className="food-item-summary-meta">
+                            {item.quantity ? `${Number(item.quantity).toLocaleString()} ${item.unit}` : 'Quantity not set'}
+                          </span>
+                        </div>
+                        <div className="food-item-summary-actions">
+                          <button
+                            type="button"
+                            className="edit-food-item-button"
+                            onClick={() => setActiveItemIndex(index)}
+                            disabled={submitting}
+                          >
+                            Edit
+                          </button>
+                          {form.items.length > 1 && (
+                            <button
+                              type="button"
+                              className="remove-food-item-button"
+                              onClick={() => handleRemoveItem(index)}
+                              disabled={submitting}
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                ))}
               </div>
 
               <div className="form-group">
-                <label htmlFor="expiry_time">
-                  Food expiry date and time
-                </label>
-
+                <label htmlFor="expiry_time">Food expiry date and time (shared by all items)</label>
                 <input
                   id="expiry_time"
                   name="expiry_time"
@@ -439,10 +658,7 @@ function DonorDashboard({ session, onLogout }) {
               </div>
 
               <div className="form-group">
-                <label htmlFor="pickup_location">
-                  Pickup location
-                </label>
-
+                <label htmlFor="pickup_location">Pickup location (shared by all items)</label>
                 <input
                   id="pickup_location"
                   name="pickup_location"
@@ -460,8 +676,8 @@ function DonorDashboard({ session, onLogout }) {
                 disabled={submitting}
               >
                 {submitting
-                  ? 'Adding donation...'
-                  : '+ Add Food Donation'}
+                  ? 'Creating donations...'
+                  : `Donate ${form.items.length} Food Item${form.items.length === 1 ? '' : 's'}`}
               </button>
 
             </form>
@@ -475,9 +691,7 @@ function DonorDashboard({ session, onLogout }) {
           <div className="panel-heading donations-heading">
             <div>
               <h2>Your donations</h2>
-              <p>
-                Manage the food donations shared by you.
-              </p>
+              <p>Search and manage the food donations shared by you.</p>
             </div>
 
             <button
@@ -491,77 +705,140 @@ function DonorDashboard({ session, onLogout }) {
           </div>
 
           {loading ? (
-            <p className="empty-message">
-              Loading your donations...
-            </p>
+            <p className="empty-message">Loading your donations...</p>
           ) : donations.length === 0 ? (
             <div className="empty-state">
               <div>🍃</div>
-
               <h3>No active donations yet</h3>
-
-              <p>
-                Your food donations will appear here after you add them.
-              </p>
+              <p>Your food donations will appear here after you add them.</p>
             </div>
           ) : (
-            <div className="donation-list">
+            <>
+              <div className="records-toolbar">
+                <label className="records-search">
+                  <span aria-hidden="true">⌕</span>
+                  <input
+                    type="search"
+                    placeholder="Search food, description or pickup location"
+                    aria-label="Search donations"
+                    value={donationSearch}
+                    onChange={event => {
+                      setDonationSearch(event.target.value)
+                      setDonationPage(1)
+                    }}
+                  />
+                </label>
 
-              {donations.map(donation => (
-                <article
-                  className="donation-item"
-                  key={donation.id}
-                >
+                <div className="records-filters">
+                  <select
+                    aria-label="Filter donations by unit"
+                    value={donationUnitFilter}
+                    onChange={event => {
+                      setDonationUnitFilter(event.target.value)
+                      setDonationPage(1)
+                    }}
+                  >
+                    <option value="all">All units</option>
+                    {donationUnitOptions.map(unit => <option key={unit} value={unit}>{unit}</option>)}
+                  </select>
 
-                  <div className="donation-item-top">
-                    <div>
-                      <h3>{donation.food_name}</h3>
+                  <select
+                    aria-label="Filter donations by expiry"
+                    value={donationExpiryFilter}
+                    onChange={event => {
+                      setDonationExpiryFilter(event.target.value)
+                      setDonationPage(1)
+                    }}
+                  >
+                    <option value="all">Any expiry</option>
+                    <option value="24h">Expiring within 24 hours</option>
+                    <option value="3d">Expiring within 3 days</option>
+                  </select>
 
-                      <span className="donation-status">
-                        {donation.status || 'available'}
-                      </span>
-                    </div>
-                  </div>
+                  <select
+                    aria-label="Sort donations"
+                    value={donationSort}
+                    onChange={event => {
+                      setDonationSort(event.target.value)
+                      setDonationPage(1)
+                    }}
+                  >
+                    <option value="expiry">Soonest expiry</option>
+                    <option value="newest">Recently added</option>
+                  </select>
+                </div>
+              </div>
 
-                  <p className="donation-description">
-                    {donation.description}
-                  </p>
+              <div className="records-result-count" aria-live="polite">
+                {filteredDonations.length} donation{filteredDonations.length === 1 ? '' : 's'} found
+              </div>
 
-                  <div className="donation-details">
-                    <span>
-                      📦 Available: {getAvailableQuantity(donation)} {donation.unit}
-                    </span>
-
-                    <span>
-                      📋 Original quantity: {donation.quantity} {donation.unit}
-                    </span>
-
-                    <span>
-                      ⏰ Expires: {formatDate(donation.expiry_time)}
-                    </span>
-
-                    <span>
-                      📍 {donation.pickup_location}
-                    </span>
-                  </div>
-
+              {filteredDonations.length === 0 ? (
+                <div className="records-empty-state">
+                  <span>🔎</span>
+                  <strong>No donations match these filters.</strong>
                   <button
                     type="button"
-                    className="delete-donation-button"
-                    onClick={() => handleDelete(donation.id)}
-                    disabled={deletingId === donation.id}
+                    onClick={() => {
+                      setDonationSearch('')
+                      setDonationUnitFilter('all')
+                      setDonationExpiryFilter('all')
+                      setDonationSort('expiry')
+                      setDonationPage(1)
+                    }}
                   >
-                    {deletingId === donation.id
-                      ? 'Removing...'
-                      : 'Remove Donation'}
+                    Clear filters
                   </button>
+                </div>
+              ) : (
+                <>
+                  <div className="donation-list compact-record-grid">
+                    {visibleDonations.map(donation => (
+                      <article className="donation-item compact-record-card" key={donation.id}>
+                        <div className="donation-item-top">
+                          <div>
+                            <h3>{donation.food_name}</h3>
+                            <span className="donation-status">{donation.status || 'available'}</span>
+                          </div>
+                          <strong className="record-quantity">
+                            {getAvailableQuantity(donation)} {donation.unit}
+                          </strong>
+                        </div>
 
-                </article>
-              ))}
+                        <p className="donation-description">{donation.description}</p>
 
-            </div>
+                        <div className="donation-details compact-record-details">
+                          <span>📦 Original: {donation.quantity} {donation.unit}</span>
+                          <span>⏰ Expires: {formatDate(donation.expiry_time)}</span>
+                          <span className="record-location">📍 {donation.pickup_location}</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          className="delete-donation-button"
+                          onClick={() => handleDelete(donation.id)}
+                          disabled={deletingId === donation.id}
+                        >
+                          {deletingId === donation.id ? 'Removing...' : 'Remove Donation'}
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+
+                  <div className="records-pagination">
+                    <span>
+                      Showing {(currentDonationPage - 1) * RECORDS_PAGE_SIZE + 1}–{Math.min(currentDonationPage * RECORDS_PAGE_SIZE, filteredDonations.length)} of {filteredDonations.length}
+                    </span>
+                    <div>
+                      <button type="button" onClick={() => setDonationPage(page => Math.max(1, page - 1))} disabled={currentDonationPage <= 1}>Previous</button>
+                      <span>Page {currentDonationPage} of {donationPageCount}</span>
+                      <button type="button" onClick={() => setDonationPage(page => Math.min(donationPageCount, page + 1))} disabled={currentDonationPage >= donationPageCount}>Next</button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </>
           )}
-
         </section>
 
       </main>
