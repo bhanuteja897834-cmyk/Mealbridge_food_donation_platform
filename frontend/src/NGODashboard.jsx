@@ -14,6 +14,7 @@ function NGODashboard({ session, onLogout }) {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [allocating, setAllocating] = useState(false)
+  const [removingRequestId, setRemovingRequestId] = useState(null)
 
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -283,6 +284,51 @@ function NGODashboard({ session, onLogout }) {
       setError(err.message || 'Unable to create food request.')
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  // =========================================
+  // CANCEL FOOD REQUEST
+  // =========================================
+
+  async function handleRemoveRequest(requestId) {
+    if (removingRequestId !== null) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      'Are you sure you want to remove this food request? ' +
+      'Any previous allocations will remain in your history.'
+    )
+
+    if (!confirmed) {
+      return
+    }
+
+    setError('')
+    setSuccess('')
+
+    try {
+      setRemovingRequestId(requestId)
+
+      await apiRequest(`/food-requests/${requestId}`, {
+        method: 'DELETE',
+        token
+      })
+
+      // Remove the cancelled request from the active dashboard.
+      setRequests(previous =>
+        previous.filter(request => request.id !== requestId)
+      )
+
+      setSuccess('Food request cancelled successfully.')
+
+    } catch (err) {
+      setError(
+        err.message || 'Unable to cancel food request.'
+      )
+    } finally {
+      setRemovingRequestId(null)
     }
   }
 
@@ -863,6 +909,20 @@ function NGODashboard({ session, onLogout }) {
                       📍 {request.pickup_location}
                     </span>
 
+                  </div>
+
+                  {/* Cancel Request */}
+                  <div className="request-actions">
+                    <button
+                      type="button"
+                      className="remove-request-button"
+                      onClick={() => handleRemoveRequest(request.id)}
+                      disabled={removingRequestId !== null}
+                    >
+                      {removingRequestId === request.id
+                        ? 'Removing...'
+                        : '✕ Remove request'}
+                    </button>
                   </div>
 
                 </article>

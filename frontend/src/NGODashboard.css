@@ -1078,3 +1078,53 @@
     right: -55px;
   }
 }
+
+/* =========================================
+   NGO REQUEST REMOVE BUTTON
+========================================= */
+
+.ngo-dashboard .request-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.ngo-dashboard .remove-request-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  padding: 10px 16px;
+
+  border: 1px solid #f0d2ce;
+  border-radius: 8px;
+
+  background: #fff5f3;
+  color: #b5473c;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.ngo-dashboard .remove-request-button:hover:not(:disabled) {
+  background: #ffebe8;
+  border-color: #e9b7b0;
+  color: #a32f25;
+  transform: translateY(-2px);
+}
+
+.ngo-dashboard .remove-request-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ngo-dashboard .remove-request-button:focus-visible {
+  outline: 3px solid rgba(181, 71, 60, 0.2);
+  outline-offset: 3px;
+}

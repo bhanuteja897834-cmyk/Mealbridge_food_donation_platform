@@ -1,3 +1,4 @@
+
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -33,15 +34,12 @@ def create_food_request(
     current_user: User = Depends(require_role("ngo")),
     db: Session = Depends(get_db)
 ):
-    # Validate required-by time
     if request_data.required_by <= datetime.now(timezone.utc):
         raise HTTPException(
             status_code=422,
             detail="Required-by time must be in the future"
         )
 
-    # Associate request with authenticated NGO.
-    # Demo requests automatically belong to the demo NGO.
     new_request = FoodRequest(
         ngo_id=current_user.id,
         food_name=request_data.food_name,
@@ -81,8 +79,6 @@ def get_food_requests(
 ):
     current_time = datetime.now(timezone.utc)
 
-    # Only return requests belonging to the authenticated NGO
-    # and within the same environment (demo or normal).
     requests = db.query(FoodRequest).join(
         User,
         FoodRequest.ngo_id == User.id
@@ -100,3 +96,61 @@ def get_food_requests(
     ).all()
 
     return requests
+
+
+# =========================================
+# 3. CANCEL A FOOD REQUEST
+# =========================================
+
+@router.delete("/{request_id}")
+def cancel_food_request(
+    request_id: int,
+    current_user: User = Depends(require_role("ngo")),
+    db: Session = Depends(get_db)
+):
+    # Only find requests belonging to this NGO
+    # and its own environment (normal or demo).
+    food_request = db.query(FoodRequest).join(
+        User,
+        FoodRequest.ngo_id == User.id
+    ).filter(
+        FoodRequest.id == request_id,
+        FoodRequest.ngo_id == current_user.id,
+        User.is_demo == current_user.is_demo
+    ).first()
+
+    if not food_request:
+        raise HTTPException(
+            status_code=404,
+            detail="Food request not found"
+        )
+
+    # Only active requests can be cancelled.
+    if food_request.status not in [
+        "open",
+        "partially_fulfilled"
+    ] or food_request.remaining_quantity <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="This food request cannot be cancelled"
+        )
+
+    try:
+        # Soft cancellation: preserve the request and its history.
+        food_request.status = "cancelled"
+
+        db.commit()
+
+        return {
+            "message": "Food request cancelled successfully",
+            "request_id": food_request.id,
+            "status": food_request.status
+        }
+
+    except SQLAlchemyError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Could not cancel food request"
+        )
