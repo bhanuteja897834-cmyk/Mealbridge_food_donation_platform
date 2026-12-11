@@ -106,6 +106,65 @@ function NGODashboard({ session, onLogout }) {
   }, [fetchDashboardData])
 
   // =========================================
+  // AUTOMATIC DEMO DONATION SYNC
+  // =========================================
+
+  useEffect(() => {
+    // Only demo NGO accounts need automatic donation syncing.
+    if (!token || session?.user?.is_demo !== true) {
+      return
+    }
+
+    let cancelled = false
+    let refreshing = false
+
+    async function syncDemoDonations() {
+      if (
+        cancelled ||
+        refreshing ||
+        document.visibilityState !== 'visible'
+      ) {
+        return
+      }
+
+      refreshing = true
+
+      try {
+        const data = await apiRequest('/donations/', {
+          token
+        })
+
+        if (!cancelled && Array.isArray(data)) {
+          setDonations(data)
+        }
+      } catch (err) {
+        // Keep the last successful donation list if a background
+        // refresh fails. The manual Refresh button reports errors.
+        console.error('Demo donation sync failed:', err)
+      } finally {
+        refreshing = false
+      }
+    }
+
+    // Check for new demo donations every 10 seconds.
+    const intervalId = window.setInterval(
+      syncDemoDonations,
+      10000
+    )
+
+    // Refresh immediately when the user returns to this tab.
+    window.addEventListener('focus', syncDemoDonations)
+    document.addEventListener('visibilitychange', syncDemoDonations)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', syncDemoDonations)
+      document.removeEventListener('visibilitychange', syncDemoDonations)
+    }
+  }, [token, session?.user?.is_demo])
+
+  // =========================================
   // REFRESH DASHBOARD
   // =========================================
 

@@ -24,6 +24,12 @@ export async function apiRequest(endpoint, options = {}) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     method,
     headers,
+
+    // Prevent browser caching of GET API responses
+    cache: method.toUpperCase() === 'GET'
+      ? 'no-store'
+      : 'default',
+
     ...(body !== undefined
       ? { body: JSON.stringify(body) }
       : {})
