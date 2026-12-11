@@ -1,3 +1,4 @@
+
 /* =========================================
    ADMIN DASHBOARD - BASE
 ========================================= */
@@ -908,7 +909,7 @@
 }
 
 /* =========================================
-   DONATION MANAGEMENT - SEARCH AND FILTERS
+   DONATION MANAGEMENT - FOUR FILTER CONTROLS
 ========================================= */
 
 .admin-dashboard .admin-donation-tools {
@@ -917,20 +918,6 @@
     repeat(2, minmax(140px, 0.8fr))
     auto;
 }
-
-/* Donation status filter */
-
-.admin-dashboard #admin-donation-status {
-  min-width: 0;
-}
-
-/* Donation unit filter */
-
-.admin-dashboard #admin-donation-unit {
-  min-width: 0;
-}
-
-/* Donation filter responsive layout */
 
 @media (max-width: 750px) {
   .admin-dashboard .admin-donation-tools {
@@ -951,5 +938,386 @@
   .admin-dashboard .admin-donation-tools .admin-reset-filters {
     grid-column: auto;
     width: 100%;
+  }
+}
+
+/* =========================================
+   MEALBRIDGE ADMIN - INTERACTION POLISH
+========================================= */
+
+.admin-dashboard {
+  --admin-accent: #25845d;
+  --admin-accent-dark: #176a48;
+  --admin-soft-green: #edf6ef;
+  --admin-border: #e1ebe3;
+  background:
+    radial-gradient(ellipse at 8% 3%, rgba(37, 132, 93, 0.07), transparent 34%),
+    #f4f7f4;
+}
+
+/* Sticky glass navigation */
+.admin-dashboard .admin-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 5px 22px rgba(25, 65, 45, 0.045);
+  transition: box-shadow 0.25s ease;
+}
+
+.admin-dashboard .admin-logo,
+.admin-dashboard .admin-logo-icon {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.admin-dashboard .admin-logo:hover {
+  transform: translateY(-1px);
+}
+
+.admin-dashboard .admin-logo:hover .admin-logo-icon {
+  transform: rotate(-6deg) scale(1.05);
+  box-shadow: 0 6px 15px rgba(37, 132, 93, 0.2);
+}
+
+.admin-dashboard .profile-trigger,
+.admin-dashboard .admin-logout-button {
+  min-height: 40px;
+  transition: transform 0.2s ease, background 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-dashboard .profile-trigger:hover,
+.admin-dashboard .admin-logout-button:hover {
+  transform: translateY(-2px);
+}
+
+.admin-dashboard .profile-trigger:hover {
+  box-shadow: 0 5px 14px rgba(37, 132, 93, 0.12);
+}
+
+/* Welcome panel */
+.admin-dashboard .admin-welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 28px 30px;
+  border: 1px solid rgba(37, 132, 93, 0.13);
+  border-radius: 18px;
+  background: linear-gradient(120deg, #ffffff 0%, #f0f8f1 100%);
+  box-shadow: 0 8px 28px rgba(25, 65, 45, 0.045);
+  animation: admin-fade-up 0.5s ease both;
+}
+
+.admin-dashboard .admin-welcome::after {
+  position: absolute;
+  z-index: -1;
+  top: -75px;
+  right: -55px;
+  width: 230px;
+  height: 230px;
+  border: 1px solid rgba(37, 132, 93, 0.1);
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px rgba(37, 132, 93, 0.025),
+    0 0 0 48px rgba(37, 132, 93, 0.02);
+  content: '';
+  pointer-events: none;
+}
+
+.admin-dashboard .admin-welcome h1 {
+  letter-spacing: -0.8px;
+}
+
+.admin-dashboard .admin-welcome p {
+  margin-bottom: 0;
+}
+
+/* Refresh and general action buttons */
+.admin-dashboard .admin-refresh-button {
+  position: relative;
+  z-index: 1;
+  min-height: 42px;
+  box-shadow: 0 2px 7px rgba(25, 65, 45, 0.035);
+  transition: transform 0.2s ease, background 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-dashboard .admin-refresh-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #bdd9c5;
+  background: #edf6ef;
+  box-shadow: 0 6px 15px rgba(25, 65, 45, 0.07);
+}
+
+.admin-dashboard .admin-refresh-button:active:not(:disabled),
+.admin-dashboard .admin-page-button:active:not(:disabled),
+.admin-dashboard .admin-reset-filters:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Main admin content sections */
+.admin-dashboard .admin-section {
+  border-color: #e3ebe4;
+  box-shadow: 0 7px 25px rgba(25, 65, 45, 0.045);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease,
+    transform 0.25s ease;
+  animation: admin-fade-up 0.55s ease both;
+}
+
+.admin-dashboard .admin-section:hover {
+  border-color: #d6e5d9;
+  box-shadow: 0 11px 32px rgba(25, 65, 45, 0.065);
+}
+
+.admin-dashboard .admin-section-heading h2 {
+  letter-spacing: -0.35px;
+}
+
+.admin-dashboard .admin-record-count {
+  border: 1px solid #dcebe0;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.admin-dashboard .admin-section:hover .admin-record-count {
+  background: #e6f3e9;
+}
+
+/* Statistic cards */
+.admin-dashboard .admin-stat-card {
+  position: relative;
+  overflow: hidden;
+  border-color: #e4ece5;
+  box-shadow: 0 3px 12px rgba(25, 65, 45, 0.025);
+  transition: transform 0.22s ease, border-color 0.22s ease,
+    box-shadow 0.22s ease, background 0.22s ease;
+}
+
+.admin-dashboard .admin-stat-card::after {
+  position: absolute;
+  right: -22px;
+  bottom: -28px;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: rgba(37, 132, 93, 0.035);
+  content: '';
+  transition: transform 0.25s ease;
+  pointer-events: none;
+}
+
+.admin-dashboard .admin-stat-card:hover {
+  transform: translateY(-4px);
+  border-color: #bcd9c5;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(25, 65, 45, 0.085);
+}
+
+.admin-dashboard .admin-stat-card:hover::after {
+  transform: scale(1.45);
+}
+
+.admin-dashboard .admin-stat-icon {
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.admin-dashboard .admin-stat-card:hover .admin-stat-icon {
+  transform: scale(1.08) rotate(-4deg);
+  background: #dff0e3;
+}
+
+.admin-dashboard .admin-stat-card h3 {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Allocated quantity chips */
+.admin-dashboard .admin-quantity-panel {
+  border-color: #dfeae1;
+  background: linear-gradient(135deg, #f6faf6, #f0f7f1);
+}
+
+.admin-dashboard .admin-quantity-item {
+  box-shadow: 0 2px 8px rgba(25, 65, 45, 0.035);
+  transition: transform 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.admin-dashboard .admin-quantity-item:hover {
+  transform: translateY(-2px);
+  border-color: #bcd9c5;
+  box-shadow: 0 6px 14px rgba(25, 65, 45, 0.07);
+}
+
+/* Search and filter controls */
+.admin-dashboard .admin-user-tools {
+  border-color: #e1ebe3;
+  background: linear-gradient(135deg, #fafcfa, #f6faf6);
+}
+
+.admin-dashboard .admin-search-input,
+.admin-dashboard .admin-filter-select {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.admin-dashboard .admin-search-input:hover,
+.admin-dashboard .admin-filter-select:hover {
+  border-color: #bfd8c6;
+}
+
+.admin-dashboard .admin-search-input:focus,
+.admin-dashboard .admin-filter-select:focus {
+  border-color: var(--admin-accent);
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(37, 132, 93, 0.11);
+}
+
+.admin-dashboard .admin-reset-filters,
+.admin-dashboard .admin-page-button {
+  transition: transform 0.18s ease, background 0.18s ease,
+    border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-dashboard .admin-reset-filters:hover:not(:disabled),
+.admin-dashboard .admin-page-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #b9d7c3;
+  box-shadow: 0 4px 10px rgba(25, 65, 45, 0.055);
+}
+
+/* Data tables */
+.admin-dashboard .admin-table-wrapper {
+  border-color: #e0e9e2;
+  box-shadow: 0 3px 12px rgba(25, 65, 45, 0.025);
+  scrollbar-width: thin;
+  scrollbar-color: #bfd8c6 #f3f7f3;
+}
+
+.admin-dashboard .admin-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-dashboard .admin-table thead {
+  background: linear-gradient(180deg, #f2f7f3, #edf5ef);
+}
+
+.admin-dashboard .admin-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+}
+
+.admin-dashboard .admin-table td {
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-dashboard .admin-table tbody tr:hover td {
+  background: #f4faf5;
+  color: #294b39;
+}
+
+.admin-dashboard .admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Role and status badges */
+.admin-dashboard .admin-role-badge,
+.admin-dashboard .admin-status-badge {
+  border: 1px solid rgba(38, 105, 78, 0.07);
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.admin-dashboard .admin-table tbody tr:hover .admin-role-badge,
+.admin-dashboard .admin-table tbody tr:hover .admin-status-badge {
+  transform: translateY(-1px);
+  filter: saturate(1.08);
+}
+
+/* Pagination */
+.admin-dashboard .admin-current-page {
+  box-shadow: 0 3px 9px rgba(37, 132, 93, 0.2);
+}
+
+/* Loading visual */
+.admin-dashboard .admin-loading-icon {
+  box-shadow: 0 8px 22px rgba(37, 132, 93, 0.2);
+  animation: admin-soft-pulse 1.8s ease-in-out infinite;
+}
+
+/* Consistent visible keyboard focus */
+.admin-dashboard button:focus-visible,
+.admin-dashboard a:focus-visible,
+.admin-dashboard input:focus-visible,
+.admin-dashboard select:focus-visible {
+  outline: 3px solid rgba(37, 132, 93, 0.3);
+  outline-offset: 3px;
+}
+
+/* Motion */
+@keyframes admin-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes admin-soft-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+/* Responsive polish */
+@media (max-width: 600px) {
+  .admin-dashboard .admin-welcome {
+    padding: 22px 20px;
+    border-radius: 15px;
+  }
+
+  .admin-dashboard .admin-welcome::after {
+    top: -105px;
+    right: -110px;
+    width: 190px;
+    height: 190px;
+  }
+
+  .admin-dashboard .admin-user {
+    gap: 8px;
+  }
+
+  .admin-dashboard .profile-trigger {
+    min-height: 36px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .admin-dashboard .admin-logout-button {
+    min-height: 36px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .admin-dashboard .admin-section {
+    border-radius: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-dashboard *,
+  .admin-dashboard *::before,
+  .admin-dashboard *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

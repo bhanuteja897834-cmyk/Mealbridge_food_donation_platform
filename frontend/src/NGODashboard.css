@@ -743,3 +743,338 @@
     font-size: 14px;
   }
 }
+
+/* =========================================
+   MEALBRIDGE - INTERACTIVE NGO UI
+   Visual enhancements only; no layout or
+   application behavior is changed.
+========================================= */
+
+.ngo-dashboard {
+  --ngo-accent: #25845d;
+  --ngo-accent-dark: #176a48;
+  --ngo-glow: rgba(37, 132, 93, 0.13);
+  background:
+    radial-gradient(ellipse at 8% 4%, rgba(37, 132, 93, 0.075), transparent 34%),
+    #f4f7f4;
+}
+
+/* Sticky translucent navigation */
+.ngo-dashboard .dashboard-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 4px 20px rgba(25, 65, 45, 0.045);
+  transition: box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.ngo-dashboard .dashboard-logo {
+  transition: transform 0.25s ease;
+}
+
+.ngo-dashboard .dashboard-logo:hover {
+  transform: translateY(-2px);
+}
+
+.ngo-dashboard .logo-icon {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ngo-dashboard .dashboard-logo:hover .logo-icon {
+  transform: rotate(-7deg) scale(1.06);
+  box-shadow: 0 5px 14px var(--ngo-glow);
+}
+
+.ngo-dashboard .profile-trigger,
+.ngo-dashboard .logout-button {
+  transition: transform 0.2s ease, background 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ngo-dashboard .profile-trigger:hover,
+.ngo-dashboard .logout-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px var(--ngo-glow);
+}
+
+/* Welcome panel */
+.ngo-dashboard .dashboard-welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 30px 32px;
+  border: 1px solid rgba(37, 132, 93, 0.13);
+  border-radius: 18px;
+  background: linear-gradient(120deg, #ffffff 0%, #f0f8f1 100%);
+  box-shadow: 0 8px 28px rgba(25, 65, 45, 0.045);
+  animation: ngo-enter 0.55s ease both;
+}
+
+.ngo-dashboard .dashboard-welcome::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -78px;
+  right: -38px;
+  width: 230px;
+  height: 230px;
+  border: 1px solid rgba(37, 132, 93, 0.10);
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px rgba(37, 132, 93, 0.025),
+    0 0 0 48px rgba(37, 132, 93, 0.018);
+  pointer-events: none;
+}
+
+.ngo-dashboard .dashboard-welcome > * {
+  position: relative;
+}
+
+.ngo-dashboard .dashboard-welcome h1 {
+  letter-spacing: -0.7px;
+}
+
+.ngo-dashboard .dashboard-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ngo-dashboard .dashboard-eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ngo-accent);
+  box-shadow: 0 0 0 4px rgba(37, 132, 93, 0.10);
+}
+
+/* Statistics cards */
+.ngo-dashboard .stat-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s ease, border-color 0.22s ease,
+    box-shadow 0.22s ease;
+  animation: ngo-enter 0.5s ease both;
+}
+
+.ngo-dashboard .stat-card:nth-child(2) {
+  animation-delay: 0.07s;
+}
+
+.ngo-dashboard .stat-card:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+.ngo-dashboard .stat-card::after {
+  content: "";
+  position: absolute;
+  width: 95px;
+  height: 95px;
+  right: -38px;
+  bottom: -48px;
+  border-radius: 50%;
+  background: rgba(37, 132, 93, 0.045);
+  transition: transform 0.3s ease;
+}
+
+.ngo-dashboard .stat-card:hover {
+  transform: translateY(-5px);
+  border-color: #bdd8c6;
+  box-shadow: 0 12px 28px rgba(25, 65, 45, 0.09);
+}
+
+.ngo-dashboard .stat-card:hover::after {
+  transform: scale(1.45);
+}
+
+.ngo-dashboard .stat-icon {
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.ngo-dashboard .stat-card:hover .stat-icon {
+  transform: scale(1.08) rotate(-4deg);
+  background: #dff0e3;
+}
+
+/* Panels and forms */
+.ngo-dashboard .dashboard-panel {
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.ngo-dashboard .request-form-panel {
+  animation: ngo-enter 0.55s ease 0.08s both;
+}
+
+.ngo-dashboard .form-group label {
+  transition: color 0.2s ease;
+}
+
+.ngo-dashboard .form-group:focus-within label {
+  color: var(--ngo-accent-dark);
+}
+
+.ngo-dashboard .form-group input,
+.ngo-dashboard .form-group textarea,
+.ngo-dashboard .form-group select {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.ngo-dashboard .form-group input:hover,
+.ngo-dashboard .form-group textarea:hover,
+.ngo-dashboard .form-group select:hover {
+  border-color: #b9d4c2;
+}
+
+.ngo-dashboard .form-group input:focus,
+.ngo-dashboard .form-group textarea:focus,
+.ngo-dashboard .form-group select:focus {
+  background: #fefffe;
+  box-shadow: 0 0 0 4px rgba(38, 134, 94, 0.11);
+}
+
+.ngo-dashboard .add-donation-button,
+.ngo-dashboard .allocation-button {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 5px 13px rgba(37, 132, 93, 0.15);
+  transition: transform 0.2s ease, background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ngo-dashboard .add-donation-button:hover:not(:disabled),
+.ngo-dashboard .allocation-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #176a48;
+  box-shadow: 0 9px 20px rgba(37, 132, 93, 0.22);
+}
+
+.ngo-dashboard .add-donation-button:active:not(:disabled),
+.ngo-dashboard .allocation-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 3px 8px rgba(37, 132, 93, 0.16);
+}
+
+/* Refresh control */
+.ngo-dashboard .refresh-button {
+  transition: transform 0.2s ease, background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ngo-dashboard .refresh-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px var(--ngo-glow);
+}
+
+/* Donation and request cards */
+.ngo-dashboard .donation-item {
+  transition: transform 0.22s ease, border-color 0.22s ease,
+    box-shadow 0.22s ease, background 0.22s ease;
+  animation: ngo-enter 0.45s ease both;
+}
+
+.ngo-dashboard .donation-item:hover {
+  transform: translateY(-3px);
+  border-color: #b9d8c3;
+  background: #ffffff;
+  box-shadow: 0 9px 22px rgba(25, 65, 45, 0.075);
+}
+
+.ngo-dashboard .donation-status {
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.ngo-dashboard .donation-item:hover .donation-status {
+  background: #dff1e4;
+  transform: translateY(-1px);
+}
+
+/* Allocation summary and action panel */
+.ngo-dashboard .allocation-summary {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ngo-dashboard .allocation-summary-item {
+  transition: transform 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ngo-dashboard .allocation-summary-item:hover {
+  transform: translateY(-3px);
+  border-color: #b9d8c3;
+  box-shadow: 0 5px 14px rgba(25, 65, 45, 0.06);
+}
+
+.ngo-dashboard .allocation-panel {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, #ffffff 0%, #f0f8f1 100%);
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  animation: ngo-enter 0.55s ease both;
+}
+
+.ngo-dashboard .allocation-panel::after {
+  content: "";
+  position: absolute;
+  top: -95px;
+  right: 12%;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgba(37, 132, 93, 0.09);
+  border-radius: 50%;
+  box-shadow: 0 0 0 22px rgba(37, 132, 93, 0.025);
+  pointer-events: none;
+}
+
+.ngo-dashboard .allocation-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Keyboard focus */
+.ngo-dashboard button:focus-visible,
+.ngo-dashboard a:focus-visible {
+  outline: 3px solid rgba(37, 132, 93, 0.35);
+  outline-offset: 3px;
+}
+
+/* Entrance animation */
+@keyframes ngo-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Keep the interface comfortable for reduced-motion users */
+@media (prefers-reduced-motion: reduce) {
+  .ngo-dashboard *,
+  .ngo-dashboard *::before,
+  .ngo-dashboard *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .ngo-dashboard .dashboard-welcome {
+    padding: 23px 20px;
+    border-radius: 14px;
+  }
+
+  .ngo-dashboard .dashboard-welcome::after {
+    width: 150px;
+    height: 150px;
+    top: -55px;
+    right: -55px;
+  }
+}
