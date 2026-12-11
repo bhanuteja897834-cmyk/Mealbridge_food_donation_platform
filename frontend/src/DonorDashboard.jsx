@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { apiRequest } from './api'
 import DemoModeBanner from './DemoModeBanner'
+import ProfilePanel from './ProfilePanel'
 import './DonorDashboard.css'
 
 function DonorDashboard({ session, onLogout }) {
@@ -13,6 +14,7 @@ function DonorDashboard({ session, onLogout }) {
 
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [showProfile, setShowProfile] = useState(false)
 
   const token = session?.token
   const userId = session?.user?.id
@@ -249,6 +251,14 @@ function DonorDashboard({ session, onLogout }) {
 
           <button
             type="button"
+            className="profile-trigger"
+            onClick={() => setShowProfile(true)}
+          >
+            👤 Profile
+          </button>
+
+          <button
+            type="button"
             className="logout-button"
             onClick={onLogout}
           >
@@ -256,6 +266,12 @@ function DonorDashboard({ session, onLogout }) {
           </button>
         </div>
       </header>
+
+      <ProfilePanel
+        session={session}
+        isOpen={showProfile}
+        onClose={() => setShowProfile(false)}
+      />
 
       {/* Interactive Demo Banner */}
       <DemoModeBanner

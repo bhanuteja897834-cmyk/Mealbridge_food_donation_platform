@@ -2,12 +2,14 @@
 import { useState, useEffect, useCallback } from 'react'
 import { apiRequest } from './api'
 import DemoModeBanner from './DemoModeBanner'
+import ProfilePanel from './ProfilePanel'
 import './NGODashboard.css'
 
 function NGODashboard({ session, onLogout }) {
   const [donations, setDonations] = useState([])
   const [requests, setRequests] = useState([])
   const [history, setHistory] = useState([])
+  const [showProfile, setShowProfile] = useState(false)
 
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -367,6 +369,14 @@ function NGODashboard({ session, onLogout }) {
 
           <button
             type="button"
+            className="profile-trigger"
+            onClick={() => setShowProfile(true)}
+          >
+            👤 Profile
+          </button>
+
+          <button
+            type="button"
             className="logout-button"
             onClick={onLogout}
           >
@@ -375,6 +385,12 @@ function NGODashboard({ session, onLogout }) {
 
         </div>
       </header>
+
+      <ProfilePanel
+        session={session}
+        isOpen={showProfile}
+        onClose={() => setShowProfile(false)}
+      />
 
       {/* Interactive Demo Banner */}
       <DemoModeBanner

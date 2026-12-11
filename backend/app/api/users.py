@@ -1,5 +1,7 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.db.database import get_db
 from app.models.user import User
@@ -9,6 +11,7 @@ from app.schemas.user import (
     UserResponse,
     UserLogin,
     DemoLoginRequest,
+    PasswordChangeRequest,
     TokenResponse
 )
 
@@ -41,7 +44,6 @@ def register_user(
     user_data: UserCreate,
     db: Session = Depends(get_db)
 ):
-    # Check whether email already exists.
     existing_user = db.query(User).filter(
         User.email == str(user_data.email).lower()
     ).first()
@@ -52,7 +54,6 @@ def register_user(
             detail="Email already registered"
         )
 
-    # Create a normal user account.
     new_user = User(
         name=user_data.name,
         email=str(user_data.email).lower(),
@@ -61,11 +62,19 @@ def register_user(
         is_demo=False
     )
 
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    try:
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
 
-    return new_user
+        return new_user
+
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Registration failed"
+        )
 
 
 # =========================================
@@ -84,7 +93,6 @@ def login_user(
         User.email == str(login_data.email).lower()
     ).first()
 
-    # Verify account credentials.
     if not user or not verify_password(
         login_data.password,
         user.password_hash
@@ -92,12 +100,9 @@ def login_user(
         raise HTTPException(
             status_code=401,
             detail="Incorrect email or password",
-            headers={
-                "WWW-Authenticate": "Bearer"
-            }
+            headers={"WWW-Authenticate": "Bearer"}
         )
 
-    # Generate JWT access token.
     access_token = create_access_token(
         user_id=user.id,
         role=user.role
@@ -121,17 +126,14 @@ def demo_login(
     login_data: DemoLoginRequest,
     db: Session = Depends(get_db)
 ):
-    # Check whether demo login is enabled.
     if not DEMO_LOGIN_ENABLED:
         raise HTTPException(
             status_code=403,
             detail="Demo login is currently disabled"
         )
 
-    # Get the predefined account for the selected role.
     account = DEMO_ACCOUNTS[login_data.role]
 
-    # Find the dedicated demo account.
     user = db.query(User).filter(
         User.email == account["email"],
         User.role == login_data.role,
@@ -147,7 +149,6 @@ def demo_login(
             )
         )
 
-    # Generate a real JWT token for the demo account.
     access_token = create_access_token(
         user_id=user.id,
         role=user.role
@@ -171,3 +172,60 @@ def get_my_profile(
     current_user: User = Depends(get_current_user)
 ):
     return current_user
+
+
+# =========================================
+# 5. CHANGE PASSWORD
+# =========================================
+
+@router.post("/change-password")
+def change_password(
+    password_data: PasswordChangeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    # Shared demo accounts cannot change passwords.
+    if current_user.is_demo:
+        raise HTTPException(
+            status_code=403,
+            detail="Password changes are disabled for demo accounts"
+        )
+
+    # Verify current password.
+    if not verify_password(
+        password_data.current_password,
+        current_user.password_hash
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Current password is incorrect"
+        )
+
+    # Prevent setting the same password again.
+    if verify_password(
+        password_data.new_password,
+        current_user.password_hash
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="New password must be different from current password"
+        )
+
+    try:
+        current_user.password_hash = hash_password(
+            password_data.new_password
+        )
+
+        db.commit()
+
+        return {
+            "message": "Password changed successfully"
+        }
+
+    except SQLAlchemyError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Could not change password. Please try again."
+        )

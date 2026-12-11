@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { apiRequest } from './api'
 import DemoModeBanner from './DemoModeBanner'
+import ProfilePanel from './ProfilePanel'
 import './AdminDashboard.css'
 
 const USERS_PER_PAGE = 10
@@ -24,6 +25,7 @@ function AdminDashboard({ session, onLogout }) {
   const [error, setError] = useState('')
   const [resettingDemo, setResettingDemo] = useState(false)
   const [demoResetMessage, setDemoResetMessage] = useState('')
+  const [showProfile, setShowProfile] = useState(false)
 
   const token = session?.token
 
@@ -785,6 +787,14 @@ function AdminDashboard({ session, onLogout }) {
 
           <button
             type="button"
+            className="profile-trigger"
+            onClick={() => setShowProfile(true)}
+          >
+            👤 Profile
+          </button>
+
+          <button
+            type="button"
             className="admin-logout-button"
             onClick={onLogout}
           >
@@ -794,6 +804,12 @@ function AdminDashboard({ session, onLogout }) {
         </div>
 
       </header>
+
+      <ProfilePanel
+        session={session}
+        isOpen={showProfile}
+        onClose={() => setShowProfile(false)}
+      />
 
       {/* Interactive Demo Banner */}
       <DemoModeBanner
